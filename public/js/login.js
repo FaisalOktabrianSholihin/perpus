@@ -73,10 +73,6 @@ form.addEventListener('submit', async e => {
   location.href = data.redirect || 'dashboard';
 });
 
-document.getElementById('google').addEventListener('click', () => {
-  alert('Login Google belum dihubungkan. Gunakan Google Identity Services / OAuth di sini.');
-});
-
 /* ===== Partikel melayang ===== */
 function spawnParticles(id, count, [sMin, sMax], [dMin, dMax]) {
   const box = document.getElementById(id);

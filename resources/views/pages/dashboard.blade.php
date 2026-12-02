@@ -26,7 +26,7 @@
 
         <section class="hero">
           <div class="hero-top">
-            <h2>Halooo, Orang Baik!!!</h2>
+            <h2 id="heroGreeting" data-name="{{ auth()->user()->name }}">Halooo, {{ auth()->user()->name }}!</h2>
             <form class="hero-search" data-search role="search">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
               <input name="q" type="search" placeholder="Cari judul, penulis, atau kategori..." aria-label="Cari buku" />
@@ -95,5 +95,12 @@
   <script src="js/dashboard.js"></script>
   <script src="js/sidebar.js"></script>
   <script src="js/topbar.js"></script>
+  <script>
+    (function () {
+      var h = document.getElementById('heroGreeting'); if (!h) return;
+      var n = ''; try { n = (localStorage.getItem('rakku:username') || '').trim(); } catch (e) {}
+      h.textContent = 'Halooo, ' + (n || h.dataset.name) + '!';
+    })();
+  </script>
 </body>
 </html>

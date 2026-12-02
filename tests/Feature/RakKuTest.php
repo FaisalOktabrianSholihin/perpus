@@ -75,4 +75,14 @@ class RakKuTest extends TestCase
             ->assertOk();
         $this->assertTrue(\Hash::check('rahasia123', $user->fresh()->password));
     }
+
+    public function test_change_email(): void
+    {
+        $user = User::first();
+        $this->actingAs($user)->putJson('/api/email', ['email' => 'bukan-email'])
+            ->assertStatus(422)->assertJsonValidationErrors('email');
+        $this->actingAs($user)->putJson('/api/email', ['email' => 'Baru@Gmail.test'])
+            ->assertOk()->assertJson(['email' => 'baru@gmail.test']);
+        $this->assertSame('baru@gmail.test', $user->fresh()->email);
+    }
 }

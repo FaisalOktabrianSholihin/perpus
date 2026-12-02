@@ -6,6 +6,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -67,5 +68,23 @@ class AuthController extends Controller
         $request->user()->forceFill(['password' => $request->input('password')])->save();
 
         return response()->json(['message' => 'Kata sandi berhasil diperbarui']);
+    }
+
+    /** Ganti email akun dari halaman Pengaturan > Keamanan. */
+    public function updateEmail(Request $request): JsonResponse
+    {
+        $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
+
+        $data = $request->validate([
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($request->user()->id)],
+        ], [
+            'email.required' => 'Email tidak boleh kosong.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email ini sudah dipakai akun lain.',
+        ]);
+
+        $request->user()->forceFill(['email' => $data['email']])->save();
+
+        return response()->json(['message' => 'Email berhasil diperbarui', 'email' => $data['email']]);
     }
 }

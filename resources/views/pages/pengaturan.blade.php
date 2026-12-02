@@ -50,7 +50,7 @@
           <span><b>Denda</b><small>Nominal denda keterlambatan</small></span></button>
         <button class="ps-nav-item" role="tab" aria-selected="false" data-tab="keamanan">
           <span class="ps-nav-ico"><svg class="i"><use href="#i-lock"/></svg></span>
-          <span><b>Keamanan</b><small>Nama pengguna &amp; kata sandi</small></span></button>
+          <span><b>Keamanan</b><small>Nama pengguna, email &amp; kata sandi</small></span></button>
       </aside>
 
       <div class="ps-content">
@@ -218,6 +218,18 @@
               </div>
             </div>
             <footer class="ps-foot"><button type="button" class="ps-btn ghost" id="psUserReset">Batalkan</button><button type="button" class="ps-btn solid" id="psUserSave"><svg class="i"><use href="#i-save"/></svg>Simpan Nama</button></footer>
+          </article>
+
+          <article class="ps-card ps-card-gap">
+            <header class="ps-head"><h2>Email</h2><p>Ganti email yang dipakai untuk masuk ke akun Anda.</p></header>
+            <div class="ps-body">
+              <div class="ps-field" id="psEmailF">
+                <label for="psEmail">Email</label>
+                <input id="psEmail" type="email" maxlength="255" autocomplete="email" placeholder="nama@email.com" value="{{ auth()->user()->email }}" data-current="{{ auth()->user()->email }}">
+                <span class="ps-err" id="psEmailE"></span>
+              </div>
+            </div>
+            <footer class="ps-foot"><button type="button" class="ps-btn ghost" id="psEmailReset">Batalkan</button><button type="button" class="ps-btn solid" id="psEmailSave"><svg class="i"><use href="#i-save"/></svg>Simpan Email</button></footer>
           </article>
 
           <article class="ps-card ps-card-gap">

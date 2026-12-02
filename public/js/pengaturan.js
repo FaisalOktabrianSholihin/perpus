@@ -156,6 +156,39 @@
   });
   window.addEventListener('load', userFill);   // setelah topbar dirender, isi ulang dengan nama terbaru
 
+  /* Ganti email (disimpan ke tabel users di server: PUT /api/email) */
+  const emailIn = $('psEmail');
+  function emailErr(msg) { $('psEmailF').classList.toggle('is-invalid', !!msg); $('psEmailE').textContent = msg || ''; }
+  emailIn.addEventListener('input', () => emailErr(''));
+  $('psEmailReset').addEventListener('click', () => { emailIn.value = emailIn.dataset.current; emailErr(''); toast('Perubahan dibatalkan'); });
+  $('psEmailSave').addEventListener('click', async () => {
+    const v = emailIn.value.trim().toLowerCase();
+    if (!v) { emailErr('Email tidak boleh kosong.'); return emailIn.focus(); }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { emailErr('Format email tidak valid.'); return emailIn.focus(); }
+    const btn = $('psEmailSave'); btn.disabled = true;
+    let res, data = {};
+    try {
+      res = await fetch('/api/email', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+        },
+        body: JSON.stringify({ email: v }),
+      });
+      data = await res.json().catch(() => ({}));
+    } catch (e) { res = null; }
+    btn.disabled = false;
+    if (!res) return toast('Tidak dapat terhubung ke server');
+    if (!res.ok) {
+      emailErr((data.errors && data.errors.email && data.errors.email[0]) || data.message || 'Email gagal diperbarui.');
+      return;
+    }
+    emailIn.value = data.email; emailIn.dataset.current = data.email; emailErr('');
+    toast('Email berhasil diperbarui');
+  });
+
   /* Ganti kata sandi (disimpan ke tabel users di server: PUT /api/password) */
   $('psPwBtn').addEventListener('click', async () => {
     const v = { Lama: $('psPwLama').value, Baru: $('psPwBaru').value, Konf: $('psPwKonf').value };

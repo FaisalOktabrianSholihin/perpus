@@ -30,6 +30,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/storage', [StorageController::class, 'index']);
         Route::post('/storage', [StorageController::class, 'store']);
         Route::put('/password', [AuthController::class, 'updatePassword']);
+        Route::put('/email', [AuthController::class, 'updateEmail']);
     });
 });
 
