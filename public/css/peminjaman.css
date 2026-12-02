@@ -1,0 +1,180 @@
+/* Halaman Peminjaman: ukuran disamakan dengan Koleksi Buku.
+   Jarak untuk sidebar diatur sidebar.css (body.has-sidebar), jadi tidak ada margin-left di sini.
+   Semua selector diawali .pm / pm- agar tidak bentrok dengan CSS lain. */
+body{background:linear-gradient(180deg,#f4f8f5,#f8faf9)}
+
+.pm{--green:#0f6b43;--green-dark:#0b4d31;--green-soft:#e3f4ea;--ink:#16221c;--muted:#6a7871;--line:#e8eeea;--red:#d64545;--redbg:#fdecea;
+  --shadow:0 4px 16px rgba(20,70,45,.06);--shadow-up:0 10px 26px rgba(20,70,45,.12);--ease:cubic-bezier(.22,1,.36,1);
+  font-family:"Nunito","Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:13px;color:var(--ink);
+  padding:18px 22px 24px;min-width:0}
+.pm *{box-sizing:border-box}
+.pm h2,.pm h3,.pm p{margin:0}
+.pm .i,.pm-top-title .i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pm :focus-visible{outline:2px solid var(--green);outline-offset:2px}
+
+/* Judul halaman di topbar (disisipkan oleh peminjaman.js) */
+.pm-top-title{display:flex;align-items:center;gap:10px;font-family:"Nunito","Plus Jakarta Sans",system-ui,sans-serif}
+.pm-top-title>.i{font-size:22px;color:#0f6b43}
+.pm-top-title h1.pm-ft{margin:0;font-size:18px;font-weight:800;line-height:1.15;color:#16221c}
+.pm-top-title p{margin:1px 0 0;font-size:12px;line-height:1.3;color:#6a7871;font-weight:400}
+
+/* Kartu statistik (sama dengan .stat di Koleksi) */
+.pm-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:16px}
+.pm-stat{--c:#0f6b43;position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:76px;border-radius:18px;
+  background:
+    radial-gradient(120% 150% at 100% 0%,color-mix(in srgb,var(--c) 14%,transparent),transparent 58%),
+    radial-gradient(70% 90% at 0% 100%,color-mix(in srgb,var(--c) 5%,transparent),transparent 65%),
+    #fff;
+  border:1px solid var(--line);box-shadow:var(--shadow);transition:transform .3s var(--ease),box-shadow .3s}
+.pm-stat:hover{transform:translateY(-3px);box-shadow:var(--shadow-up)}
+.pm-stat>div{position:relative;z-index:1}
+.pm-stat b{display:block;font-size:22px;line-height:1.1}
+.pm-stat small{font-size:12px;color:#3f4f46}
+.pm-stat .ico{position:relative;z-index:1;width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:18px;
+  color:var(--c);background:color-mix(in srgb,var(--c) 13%,#fff);transition:transform .35s var(--ease)}
+.pm-stat:hover .ico{transform:rotate(-8deg) scale(1.08)}
+.pm-stat.green{--c:#0f6b43}.pm-stat.orange{--c:#b7791f}.pm-stat.purple{--c:#5a4f9a}
+
+/* Kartu tabel */
+.pm-card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.pm-card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px 10px}
+.pm-card-head h2{font-size:15px;font-weight:700;display:flex;gap:8px;align-items:center;margin-right:auto}
+.pm-card-head h2 .i{color:var(--green);font-size:16px}
+.pm-search{border:1px solid var(--line);border-radius:999px;padding:7px 15px;font:inherit;font-size:12.5px;min-width:170px;background:#fff}
+.pm-search:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(15,107,67,.14)}
+
+.pm-table-wrap{overflow-x:auto}
+.pm table{width:100%;border-collapse:collapse;min-width:820px}
+.pm th{background:#f4f8f5;text-align:left;font-size:12.5px;font-weight:700;color:#33443a;padding:10px 14px}
+.pm td{padding:8px 14px;border-top:1px solid var(--line);font-size:13px;vertical-align:middle}
+.pm-book{display:flex;align-items:center;gap:14px}
+.pm-book strong{display:block;font-size:13px;line-height:1.3;max-width:150px}
+.pm-book small{color:var(--muted);font-size:12px}
+.pm-who{display:flex;align-items:center;gap:10px}
+.pm-who strong{display:block;font-size:13px;line-height:1.3}
+.pm-who small{display:block;color:var(--muted);font-size:12px}
+.pm-av{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--green);background:var(--green-soft);box-shadow:inset 0 0 0 1.5px #cfe8d9}
+.pm-cover{width:36px;height:48px;border-radius:5px;flex:none;font-size:0;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+.pm-cover.navy{background:linear-gradient(135deg,hsl(222 55% 40%),hsl(222 65% 18%))}
+.pm-cover.yellow{background:linear-gradient(135deg,hsl(45 90% 58%),hsl(40 85% 40%))}
+.pm-cover.green{background:linear-gradient(135deg,hsl(150 50% 38%),hsl(155 62% 17%))}
+.pm-cover.red{background:linear-gradient(135deg,hsl(2 70% 52%),hsl(355 65% 28%))}
+.pm-cover.purple{background:linear-gradient(135deg,hsl(268 50% 52%),hsl(268 55% 26%))}
+
+.pm-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.pm-pill.ok{background:var(--green-soft);color:var(--green)}
+.pm-pill.late{background:var(--redbg);color:var(--red)}
+.pm-pill.status{padding:3px 11px;font-size:11px;gap:5px}
+.pm-dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.pm-late b{color:var(--red);display:block;font-size:13px}
+.pm-late small{color:var(--muted);font-size:11px}
+
+.pm-btn{padding:7px 16px;border-radius:999px;font:700 12.5px "Nunito","Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer;
+  transition:transform .25s var(--ease),background .2s,box-shadow .25s}
+.pm-btn.outline{border:1px solid var(--green);color:var(--green);background:#fff}
+.pm-btn.outline:hover:not(:disabled){background:var(--green-soft)}
+.pm-btn.solid{border:0;background:var(--green);color:#fff;box-shadow:0 5px 12px rgba(15,107,67,.22)}
+.pm-btn.solid:hover{background:var(--green-dark);transform:translateY(-2px);box-shadow:0 8px 16px rgba(15,107,67,.28)}
+.pm-btn:active{transform:scale(.97)}
+.pm-btn:disabled{opacity:.45;cursor:not-allowed}
+.pm-empty{text-align:center;color:var(--muted);padding:32px 0}
+
+/* Banner informasi denda */
+.pm-info{position:relative;display:flex;gap:12px;align-items:center;margin-top:16px;padding:12px 16px;border-radius:16px;overflow:hidden;
+  background:linear-gradient(90deg,#fdeedd,#fff4e8);border:1px solid #fbe3c9}
+.pm-info .ico{width:40px;height:40px;border-radius:50%;background:#fddcb6;color:#b7791f;display:grid;place-items:center;font-size:17px;flex:none}
+.pm-info h3{font-size:14px;font-weight:700;margin-bottom:2px}
+.pm-info p{font-size:12px;line-height:1.5;color:#3f4f46}.pm-info strong{color:var(--red)}
+.pm .pm-art{position:absolute;right:30px;bottom:-4px;font-size:56px;color:var(--green);stroke-width:1.2}
+
+/* Toast (sama dengan .mb-toast) */
+.pm-toast{position:fixed;left:50%;bottom:26px;z-index:300;max-width:calc(100vw - 32px);padding:10px 18px;border-radius:999px;
+  background:var(--green-dark);color:#fff;font-size:13px;font-weight:600;box-shadow:0 10px 26px rgba(8,48,31,.3);
+  opacity:0;transform:translate(-50%,12px);pointer-events:none;transition:opacity .3s,transform .35s var(--ease)}
+.pm-toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media(max-width:900px){.pm{padding:14px 14px 24px}}
+@media(max-width:700px){.pm .pm-art{display:none}.pm-top-title p{display:none}}
+@media(max-width:640px){.pm-stats{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.pm-stat,.pm-stat .ico,.pm-btn,.pm-toast{transition:none}}
+/* Dialog konfirmasi bayar denda */
+.pm .pm-dlg{border:0;padding:0;margin:auto;width:min(400px,calc(100vw - 28px));border-radius:20px;background:#fff;color:var(--ink);
+  font-family:inherit;box-shadow:0 22px 50px rgba(8,48,31,.28);overflow:hidden}
+.pm .pm-dlg[open]{display:block;animation:pmIn .32s var(--ease)}
+.pm .pm-dlg::backdrop{background:rgba(8,48,31,.45);backdrop-filter:blur(3px);animation:pmFade .25s ease}
+@keyframes pmIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes pmFade{from{opacity:0}to{opacity:1}}
+.pm-dlg-body{padding:22px 20px 18px;text-align:center;background:radial-gradient(120% 70% at 50% 0%,rgba(183,121,31,.12),transparent 70%),#fff}
+.pm-dlg-ico{width:54px;height:54px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-size:24px;color:#b7791f;
+  background:#fdeedd;box-shadow:0 0 0 7px rgba(253,238,221,.55)}
+.pm-dlg-body h3{font-size:16px;font-weight:800;color:var(--green-dark)}
+.pm-dlg-sub{font-size:12px;color:var(--muted);margin-top:4px}
+.pm-dlg-box{margin:16px 0 18px;padding:12px 14px;border-radius:14px;background:#f4f8f5;border:1px solid var(--line);text-align:left}
+.pm-dlg-box .pm-book{padding-bottom:10px;border-bottom:1px dashed #cfdad3}
+.pm-dlg-box dl{margin:10px 0 0;display:grid;gap:6px}
+.pm-dlg-box dl>div{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px}
+.pm-dlg-box dt{color:var(--muted)}
+.pm-dlg-box dd{margin:0;font-weight:700}
+.pm-dlg-box .total{margin-top:4px;padding-top:8px;border-top:1px solid #dbe6df}
+.pm-dlg-box .total dt{color:var(--ink);font-weight:700}
+.pm-dlg-box .total dd{font-size:17px;font-weight:800;color:var(--red)}
+.pm-dlg-actions{display:flex;gap:8px;margin:0}
+.pm-dlg-actions .pm-btn{flex:1;padding:10px 16px}
+.pm-btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.pm-btn.ghost:hover{background:var(--green-soft);border-color:var(--green)}
+@media(prefers-reduced-motion:reduce){.pm .pm-dlg[open],.pm .pm-dlg::backdrop{animation:none}}
+
+/* Tombol Tambah Peminjaman: sama persis dengan tombol Tambah Buku di Koleksi (lingkaran + melayang di pojok kanan bawah) */
+.fab{position:fixed;right:24px;bottom:24px;z-index:70;width:52px;height:52px;display:grid;place-items:center;border-radius:50%;
+  border:0;cursor:pointer;font:inherit;
+  background:linear-gradient(135deg,#1a8556,#0b4d31);color:#fff;font-size:20px;
+  box-shadow:0 8px 20px rgba(15,107,67,.35);transition:transform .3s cubic-bezier(.22,1,.36,1),box-shadow .3s,background .2s}
+.fab i{transition:transform .35s cubic-bezier(.22,1,.36,1)}
+.fab:hover{transform:translateY(-3px) scale(1.06);box-shadow:0 12px 26px rgba(15,107,67,.42)}
+.fab:hover i{transform:rotate(90deg)}
+.fab:active{transform:scale(.94)}
+.fab:focus-visible{outline:2px solid #0f6b43;outline-offset:2px}
+.pm{padding-bottom:96px}
+@media(max-width:900px){.fab{right:16px;bottom:16px}.pm{padding-bottom:90px}}
+@media(prefers-reduced-motion:reduce){.fab,.fab i{transition:none}}
+
+/* Dialog tambah peminjaman: gaya sama dengan modal Tambah Buku di Koleksi */
+.pm .pm-mb{border:0;padding:0;margin:auto;border-radius:18px;width:min(440px,calc(100vw - 28px));max-height:calc(100vh - 28px);
+  background:#fff;color:var(--ink);font-family:"Nunito","Plus Jakarta Sans",system-ui,sans-serif;font-size:12.5px;box-shadow:0 22px 50px rgba(8,48,31,.28);overflow:hidden}
+.pm .pm-mb[open]{display:flex;animation:pmIn .32s var(--ease)}
+.pm .pm-mb::backdrop{background:rgba(8,48,31,.45);backdrop-filter:blur(3px)}
+.pm .pm-mb form{display:flex;flex-direction:column;width:100%;min-height:0}
+.pm .pm-mb-close,.pm .pm-mb-btn{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.pm-mb-head{display:flex;align-items:center;gap:10px;padding:12px 14px 10px;border-bottom:1px solid var(--line);
+  background:radial-gradient(120% 220% at 100% 0%,rgba(15,107,67,.10),transparent 60%),#fff}
+.pm-mb-ico{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:50%;font-size:15px;color:var(--green);background:var(--green-soft)}
+.pm-mb-head-text{flex:1;min-width:0}
+.pm-mb-head h2{font-size:15px;line-height:1.2;font-weight:800;color:var(--green-dark)}
+.pm-mb-head p{margin-top:2px;font-size:11.5px;color:var(--muted)}
+.pm .pm-mb-close{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:16px;color:var(--muted);transition:background .2s,transform .25s var(--ease)}
+.pm .pm-mb-close:hover{background:var(--green-soft);color:var(--green-dark);transform:rotate(90deg)}
+.pm-mb-body{display:flex;flex-direction:column;gap:10px;padding:12px 14px;overflow-y:auto;min-height:0}
+.pm-mb-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pm-mb-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.pm-mb-field label{font-size:11.5px;font-weight:700;color:#33443a}
+.pm-mb-field label em{color:var(--red);font-style:normal}
+.pm-mb-field input{width:100%;padding:7px 11px;border:1px solid #d8e3dc;border-radius:10px;background:#fff;font:inherit;font-size:12.5px;color:var(--ink);
+  transition:border-color .2s,box-shadow .25s var(--ease)}
+.pm-mb-field input::placeholder{color:#9aa8a0}
+.pm-mb-field input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(15,107,67,.14)}
+.pm-mb-field.is-invalid .dp-trigger,.pm-mb-field.is-invalid input{border-color:var(--red);box-shadow:0 0 0 3px rgba(214,69,69,.10)}
+.pm-mb-err{display:none;font-size:11px;color:var(--red)}
+.pm-mb-field.is-invalid .pm-mb-err,.pm-mb-err-block:not(:empty){display:block}
+.pm-mb-foot{display:flex;justify-content:flex-end;gap:8px;padding:9px 14px 11px;border-top:1px solid var(--line);background:#fbfdfc}
+.pm .pm-mb-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:999px;font-weight:700;font-size:12.5px;
+  transition:transform .25s var(--ease),background .2s,box-shadow .25s}
+.pm-mb-btn .i{font-size:14px;stroke-width:2.6}
+.pm .pm-mb-btn.ghost{background:#fff;border:1px solid var(--line)}
+.pm .pm-mb-btn.ghost:hover{background:var(--green-soft);border-color:var(--green)}
+.pm .pm-mb-btn.primary{background:var(--green);color:#fff;box-shadow:0 5px 12px rgba(15,107,67,.22)}
+.pm .pm-mb-btn.primary:hover{background:var(--green-dark);transform:translateY(-2px);box-shadow:0 8px 16px rgba(15,107,67,.28)}
+.pm .pm-mb-btn:active{transform:scale(.97)}
+@media(max-width:420px){.pm-mb-row{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.pm .pm-mb[open]{animation:none}}
+
+.pm-acts{display:flex;gap:6px;flex-wrap:wrap}

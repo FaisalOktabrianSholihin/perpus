@@ -3,23 +3,20 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
-     * Seed the application's database.
+     * Akun admin bawaan aplikasi RakKu.
+     * Login: admin@gmail.test (atau username "Admin") / admin123
+     * Kata sandi bisa diganti di menu Pengaturan > Keamanan.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        User::query()->firstOrCreate(
+            ['email' => 'admin@gmail.test'],
+            ['name' => 'Admin', 'password' => 'admin123'],
+        );
     }
 }

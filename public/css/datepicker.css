@@ -1,0 +1,66 @@
+/* Kalender kustom (DatePicker di js/peminjaman.js). Berdiri sendiri: tidak bergantung pada variabel CSS halaman. */
+
+/* Kolom pemicu (tampil seperti input) */
+.dp-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:7px 11px;border:1px solid #d8e3dc;border-radius:10px;
+  background:#fff;font:inherit;font-size:12.5px;color:#16221c;text-align:left;cursor:pointer;
+  transition:border-color .2s,box-shadow .25s cubic-bezier(.22,1,.36,1)}
+.dp-trigger:hover{border-color:#a9cdb9}
+.dp-trigger:focus-visible,.dp-trigger[aria-expanded="true"]{outline:none;border-color:#0f6b43;box-shadow:0 0 0 3px rgba(15,107,67,.14)}
+.dp-trigger .dp-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dp-trigger .dp-text.is-ph{color:#9aa8a0}
+.dp-trigger .dp-i{width:15px;height:15px;color:#0f6b43}
+
+.dp-i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* Kotak kalender */
+.dp-pop{position:fixed;z-index:1000;width:304px;max-width:calc(100vw - 16px);padding:14px;background:#fff;border:1px solid #e8eeea;border-radius:18px;
+  box-shadow:0 18px 44px rgba(8,48,31,.22),0 2px 8px rgba(8,48,31,.08);color:#16221c;user-select:none;
+  font-family:"Nunito","Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;animation:dpIn .22s cubic-bezier(.22,1,.36,1)}
+.dp-pop,.dp-pop *{box-sizing:border-box}
+.dp-pop button,.dp-pop select{font-family:inherit}
+@keyframes dpIn{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+
+/* Kepala: panah, bulan, tahun */
+.dp-head{display:grid;grid-template-columns:36px 1fr 36px;align-items:center;gap:6px;margin-bottom:12px}
+.dp-nav{width:36px;height:36px;display:grid;place-items:center;border:1px solid #dfe7e2;border-radius:11px;background:#f7faf8;color:#4a5a51;cursor:pointer;
+  transition:background .2s,border-color .2s,color .2s,transform .2s}
+.dp-nav .dp-i{width:18px;height:18px}
+.dp-nav:hover:not(:disabled){background:#e3f4ea;border-color:#0f6b43;color:#0f6b43}
+.dp-nav:active:not(:disabled){transform:scale(.94)}
+.dp-nav:disabled{opacity:.4;cursor:not-allowed}
+.dp-sel{display:flex;justify-content:center;align-items:center;gap:2px;min-width:0}
+.dp-sel select{appearance:none;-webkit-appearance:none;border:0;border-radius:9px;padding:6px 20px 6px 8px;margin:0;cursor:pointer;color:#16221c;
+  font-weight:800;font-size:15px;line-height:1.2;
+  background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236a7871' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 3px center/13px;
+  transition:background-color .2s}
+.dp-sel select:hover{background-color:#eef6f1}
+.dp-sel select:focus-visible{outline:2px solid #0f6b43;outline-offset:1px}
+.dp-sel select option{font-weight:600;color:#16221c}
+.dp-sel select option:disabled{color:#b8c4bd}
+
+/* Nama hari berwarna */
+.dp-week{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:6px;text-align:center;font-weight:800;font-size:12.5px}
+.dp-week .w0{color:#e5533d}.dp-week .w1{color:#3b82f6}.dp-week .w2{color:#8b5cf6}.dp-week .w3{color:#0d9488}
+.dp-week .w4{color:#e08a1e}.dp-week .w5{color:#16a34a}.dp-week .w6{color:#d946a8}
+
+/* Tanggal */
+.dp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dp-d{height:36px;display:grid;place-items:center;border:1.5px solid transparent;border-radius:10px;background:none;cursor:pointer;
+  font-weight:600;font-size:14.5px;color:#16221c;transition:background .15s,color .15s,border-color .15s,transform .15s}
+.dp-d:hover:not(:disabled){background:#e3f4ea;color:#0b4d31}
+.dp-d:active:not(:disabled){transform:scale(.92)}
+.dp-d.out{color:#b8c4bd}
+.dp-d:disabled{color:#cfd8d3;cursor:not-allowed}
+.dp-d.today{border-color:#0f6b43;color:#0f6b43;font-weight:800}
+.dp-d.sel{background:#0f6b43;border-color:#0f6b43;color:#fff;font-weight:800;box-shadow:0 4px 10px rgba(15,107,67,.28)}
+.dp-d.sel:hover:not(:disabled){background:#0b4d31;color:#fff}
+.dp-d:focus-visible{outline:2px solid #0f6b43;outline-offset:1px}
+
+/* Tombol "Hari ini" */
+.dp-today{display:block;width:100%;height:38px;margin-top:12px;border:1.5px dashed #b9dcc8;border-radius:11px;background:#f2faf5;color:#0f6b43;cursor:pointer;
+  font-weight:800;font-size:13.5px;transition:background .2s,border-color .2s}
+.dp-today:hover:not(:disabled){background:#e3f4ea;border-color:#0f6b43}
+.dp-today:disabled{opacity:.5;cursor:not-allowed}
+.dp-today:focus-visible{outline:2px solid #0f6b43;outline-offset:2px}
+
+@media(prefers-reduced-motion:reduce){.dp-pop{animation:none}.dp-trigger,.dp-nav,.dp-d,.dp-today,.dp-sel select{transition:none}}

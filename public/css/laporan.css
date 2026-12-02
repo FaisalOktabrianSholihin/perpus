@@ -1,0 +1,70 @@
+/* Halaman Laporan: daftar stok per kategori + export. Semua selector diawali .lp / lp- */
+body{background:radial-gradient(60% 50% at 100% 0%,rgba(15,107,67,.07),transparent 70%),linear-gradient(180deg,#f4f8f5,#f9fbfa)}
+.lp{--a:var(--tb-accent,#0f6b43);--ad:color-mix(in srgb,var(--a) 82%,#000);--soft:color-mix(in srgb,var(--a) 10%,#fff);--navy:#12385a;--muted:#6a7871;--line:#dcebe2;--ease:cubic-bezier(.22,1,.36,1);
+  font-family:"Nunito","Plus Jakarta Sans",system-ui,sans-serif;font-size:13px;color:#1f2d26;padding:18px 22px 28px;min-width:0}
+.lp *{box-sizing:border-box}
+.lp :where(button){font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.lp :focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.lp [hidden]{display:none!important}
+
+/* Bar rentang tanggal */
+.lp-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;margin-bottom:14px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 4px 16px rgba(20,70,45,.06)}
+.lp-bar-i{color:var(--a);font-size:17px}
+.lp-bar label{font-weight:700;color:var(--navy)}
+.lp-bar .dp-trigger{width:auto;min-width:158px;padding:8px 14px;border-radius:999px;font-size:13px;color:var(--navy);border:1.5px solid color-mix(in srgb,var(--a) 55%,#fff)}
+.lp-bar .dp-trigger:hover{border-color:var(--a)}
+.lp-bar .dp-trigger:focus-visible,.lp-bar .dp-trigger[aria-expanded="true"]{border-color:var(--a);box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 16%,transparent)}
+.lp-reset{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;font-weight:700;color:var(--muted)!important;transition:background .2s,color .2s}
+.lp-reset:hover{background:var(--soft);color:var(--ad)!important}
+.lp-btn{display:inline-flex;align-items:center;gap:9px;padding:10px 22px;border-radius:999px;font-weight:700;color:#fff!important;background:var(--a)!important;
+  box-shadow:0 6px 14px color-mix(in srgb,var(--a) 28%,transparent);transition:transform .25s var(--ease),background .2s}
+.lp-btn:hover{background:var(--ad)!important;transform:translateY(-2px)}
+.lp-btn:disabled{opacity:.7;cursor:progress;transform:none}
+.lp-btn .fa-chevron-down{font-size:11px;transition:transform .2s}
+.lp-btn[aria-expanded=true] .fa-chevron-down{transform:rotate(180deg)}
+
+/* Dropdown export */
+.lp-exp{position:relative;margin-left:auto}
+.lp-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:190px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 28px rgba(20,70,45,.16)}
+.lp-menu button{display:flex;align-items:center;gap:11px;width:100%;padding:10px 12px;border-radius:10px;font-weight:600;text-align:left;color:var(--navy)}
+.lp-menu button:hover{background:var(--soft)}
+.lp-menu i{width:18px;text-align:center;color:var(--a)}
+
+/* Kartu kategori */
+.lp-cat{margin-bottom:12px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 4px 16px rgba(20,70,45,.05);overflow:hidden}
+.lp-cat-h{display:flex;align-items:center;gap:10px;width:100%;padding:12px 16px;text-align:left}
+.lp-cat-i{font-size:19px;color:var(--a)}
+.lp-cat-h b{font-size:16px;font-weight:800;color:var(--navy)}
+.lp-cat-h span{font-size:15px;font-weight:700;color:var(--navy)}
+.lp-chev{margin-left:auto;color:var(--a);transition:transform .25s var(--ease)}
+.lp-cat:not(.is-open) .lp-chev{transform:rotate(180deg)}
+.lp-cat:not(.is-open) .lp-cat-b{display:none}
+.lp-cat-b{padding:0 6px 8px;overflow-x:auto}
+
+.lp-t{width:100%;min-width:640px;border-collapse:collapse;table-layout:fixed}
+.lp-t th,.lp-t td{padding:6px 12px;text-align:left;overflow-wrap:anywhere}
+.lp-t thead th{padding:8px 12px;font-weight:700;color:var(--navy);text-align:center;background:var(--soft)}
+.lp-t thead th:first-child{border-radius:10px 0 0 10px}.lp-t thead th:last-child{border-radius:0 10px 10px 0}
+.lp-t th:nth-child(1),.lp-t td:nth-child(1){width:7%;text-align:center}
+.lp-t th:nth-child(4),.lp-t td:nth-child(4){width:9%;text-align:center}
+.lp-t th:nth-child(5),.lp-t td:nth-child(5){width:16%;text-align:center}
+.lp-t th:nth-child(6),.lp-t td:nth-child(6){width:17%;text-align:center}
+.lp-t tbody td{color:#1f3a63;border-bottom:1px solid #f0f5f2}
+.lp-t tbody td.nil{text-align:center;font-style:italic;color:var(--muted)}
+.lp-t td.ok{color:#15935a;font-weight:600}.lp-t td.warn{color:#b8650a;font-weight:600}.lp-t td.info{color:#2b5f9e;font-weight:600}
+.lp-t tfoot td{padding:8px 12px;font-weight:800;color:var(--navy);background:var(--soft)}
+.lp-t tfoot td:first-child{text-align:right;border-radius:0 0 0 10px}
+.lp-t tfoot td:nth-child(2){text-align:center;font-size:16px}
+.lp-t tfoot td:last-child{border-radius:0 0 10px 0}
+
+/* Total seluruh buku */
+.lp-grand{display:flex;align-items:center;justify-content:center;gap:clamp(24px,14vw,200px);padding:12px 18px;font-weight:800;color:var(--navy);background:var(--soft);border-radius:16px}
+.lp-grand span{font-size:16px}.lp-grand b{font-size:22px}
+
+/* Toast */
+.lp-toast{position:fixed;right:22px;bottom:22px;z-index:50;max-width:320px;padding:12px 18px;border-radius:14px;font-weight:700;color:#fff;background:#16221c;
+  box-shadow:0 12px 28px rgba(0,0,0,.2);opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .25s,transform .3s var(--ease)}
+.lp-toast.is-on{opacity:1;transform:none}
+
+@media (max-width:600px){.lp{padding:14px 12px 24px}.lp-exp{margin-left:0}.lp-grand{gap:20px}}
+@media (prefers-reduced-motion:reduce){.lp-btn,.lp-toast,.lp-chev{transition:none}}

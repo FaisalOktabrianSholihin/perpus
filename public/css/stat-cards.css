@@ -1,0 +1,5 @@
+/* Kotak statistik yang bisa diklik (dipakai Koleksi, Peminjaman, Riwayat, Kategori) */
+[data-stat]{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+[data-stat]:focus-visible{outline:2px solid var(--c,#0f6b43);outline-offset:3px}
+[data-stat]:active{transform:translateY(-1px) scale(.985)}
+[data-stat].is-active{border-color:var(--c,#0f6b43);box-shadow:0 0 0 2px color-mix(in srgb,var(--c,#0f6b43) 30%,transparent),var(--shadow-up)}
