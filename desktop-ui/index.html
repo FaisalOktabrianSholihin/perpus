@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RakKu</title>
+<style>
+  html,body{height:100%;margin:0}
+  body{display:grid;place-items:center;background:#0f6b43;color:#fff;font:600 15px "Segoe UI",system-ui,sans-serif}
+  .box{text-align:center;max-width:560px;padding:24px}
+  h1{margin:0 0 6px;font-size:28px;letter-spacing:.02em}
+  p{margin:6px 0;opacity:.85;font-weight:500}
+  .sp{width:34px;height:34px;margin:22px auto 0;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:r .9s linear infinite}
+  @keyframes r{to{transform:rotate(360deg)}}
+  pre{white-space:pre-wrap;text-align:left;background:rgba(0,0,0,.28);padding:12px;border-radius:8px;font:12px/1.5 Consolas,monospace;max-height:260px;overflow:auto}
+</style>
+</head>
+<body>
+  <div class="box" id="box">
+    <h1>RakKu</h1>
+    <p>Menyiapkan perpustakaan Anda...</p>
+    <div class="sp"></div>
+  </div>
+<script>
+  window.__rakkuError = function () {
+    var box = document.getElementById('box');
+    box.innerHTML = '<h1>RakKu gagal dimulai</h1><p>Mohon kirim pesan di bawah ini ke pengembang.</p><pre id="m"></pre>';
+    document.getElementById('m').textContent = window.__rakkuErrMsg || 'Kesalahan tidak diketahui.';
+  };
+  if (window.__rakkuErrMsg) window.__rakkuError();
+</script>
+</body>
+</html>

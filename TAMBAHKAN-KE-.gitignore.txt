@@ -1,0 +1,6 @@
+/src-tauri/target
+/src-tauri/laravel
+/src-tauri/php
+/src-tauri/php-x64
+/src-tauri/php-x86
+/src-tauri/gen

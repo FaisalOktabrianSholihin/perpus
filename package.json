@@ -4,9 +4,15 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
+        "desktop:prepare": "powershell -NoProfile -ExecutionPolicy Bypass -File desktop/prepare.ps1",
+        "desktop:dev": "tauri dev",
+        "desktop:build:x64": "powershell -NoProfile -Command \"$env:RAKKU_ARCH='x64'; npx tauri build --target x86_64-pc-windows-msvc\"",
+        "desktop:build:x86": "powershell -NoProfile -Command \"$env:RAKKU_ARCH='x86'; npx tauri build --target i686-pc-windows-msvc\"",
+        "tauri": "tauri",
         "dev": "vite"
     },
     "devDependencies": {
+        "@tauri-apps/cli": "^2",
         "@tailwindcss/vite": "^4.0.0",
         "concurrently": "^10.0.3",
         "laravel-vite-plugin": "^3.1",
