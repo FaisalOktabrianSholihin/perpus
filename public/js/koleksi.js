@@ -26,30 +26,31 @@ function filtered(){
   const q = state.q.toLowerCase();
   return books.filter(b =>
     (state.cat === 'Semua' || (state.cat === FAV ? b.fav : b.c === state.cat)) &&
-    (!state.status || b.s === state.status) &&
+    (!state.status || (state.status === 'Tersedia' ? b.stok > 0 : b.out > 0)) &&
     `${b.t} ${b.a} ${b.c}`.toLowerCase().includes(q));
 }
 
 /* Kotak statistik di atas: klik untuk memfilter daftar buku */
-const statKey = () => state.cat === FAV ? 'favorit'
+const statKey = () => state.cat === FAV ? ''
   : state.status === 'Tersedia' ? 'tersedia'
   : state.status === 'Dipinjam' ? 'dipinjam'
   : state.cat === 'Semua' ? 'total' : '';
 const markStat = StatCards.bind('.stat', key => {
   state.page = 1;
-  if (key === 'favorit')       { state.cat = FAV;     state.status = ''; }
-  else if (key === 'tersedia') { state.cat = 'Semua'; state.status = 'Tersedia'; }
+  if (key === 'tersedia')      { state.cat = 'Semua'; state.status = 'Tersedia'; }
   else if (key === 'dipinjam') { state.cat = 'Semua'; state.status = 'Dipinjam'; }
   else                         { state.cat = 'Semua'; state.status = ''; }
   renderFilters(); renderBooks();
   document.querySelector('.toolbar').scrollIntoView({behavior:'smooth', block:'nearest'});
 });
 
+/* Angka dalam eksemplar: Total Buku = Buku Tersedia + Sedang Dipinjam (favorit tidak ikut dihitung) */
 function renderStats(){
-  $('statTotal').textContent    = books.length;
-  $('statTersedia').textContent = books.filter(b => b.s === 'Tersedia').length;
-  $('statDipinjam').textContent = books.filter(b => b.s === 'Dipinjam').length;
-  $('statFavorit').textContent  = books.filter(b => b.fav).length;
+  const s = RakKuData.stats();
+  const f = n => Number(n).toLocaleString('id-ID');
+  $('statTotal').textContent    = f(s.total);
+  $('statTersedia').textContent = f(s.tersedia);
+  $('statDipinjam').textContent = f(s.dipinjam);
 }
 
 function renderFilters(){
@@ -75,6 +76,7 @@ function renderBooks(){
       <p>${esc(b.a)}</p>
       <span class="tag ${slug(b.c)}">${esc(b.c)}</span>
       <span class="status ${b.s}">${b.s === 'Tersedia' ? '<i class="fa-solid fa-circle-check"></i>' : ''}${statusLabel[b.s]}</span>
+      <span class="stok ${b.stok === 0 ? 'habis' : b.out > 0 ? 'sebagian' : ''}" title="Stok tersedia dari total ${b.qty} buku${b.out ? ', ' + b.out + ' sedang dipinjam' : ''}">Stok <b>${b.stok}</b>/${b.qty}</span>
     </article>`).join('')
     : `<p class="empty">${state.cat === FAV ? 'Belum ada buku favorit.' : 'Tidak ada buku yang cocok. Coba kata kunci atau kategori lain.'}</p>`;
 
@@ -161,7 +163,7 @@ function toggleMenu(btn){
   const title = card.dataset.t;
   const book = books.find(b => b.t === title);
   if (!book) return;
-  const loaned = book.s === 'Dipinjam';
+  const loaned = book.out > 0;
 
   menuEl = document.createElement('div');
   menuEl.className = 'book-menu';
@@ -172,7 +174,7 @@ function toggleMenu(btn){
     <button type="button" role="menuitem" data-act="edit"><i class="fa-regular fa-pen-to-square"></i>Edit buku</button>
     <button type="button" role="menuitem" data-act="fav"><i class="fa-${book.fav ? 'solid' : 'regular'} fa-star"></i>${book.fav ? 'Hapus dari favorit' : 'Tandai favorit'}</button>
     <hr>
-    <button type="button" role="menuitem" class="danger" data-act="hapus" ${loaned ? 'disabled title="Buku sedang dipinjam. Kembalikan dulu di halaman Peminjaman."' : ''}><i class="fa-regular fa-trash-can"></i>Hapus buku</button>`;
+    <button type="button" role="menuitem" class="danger" data-act="hapus" ${loaned ? 'disabled title="Ada buku yang sedang dipinjam. Kembalikan dulu di halaman Peminjaman."' : ''}><i class="fa-regular fa-trash-can"></i>Hapus buku</button>`;
   document.body.appendChild(menuEl);
 
   // posisi: di bawah tombol, rata kanan; naik ke atas bila tidak muat
@@ -252,8 +254,8 @@ document.querySelector('.view-toggle').addEventListener('click', e => {
 });
 
 /* Buku baru dari form Tambah Buku langsung tampil di daftar */
-document.addEventListener('buku:tambah', e => {
-  books.unshift(fromForm(e.detail));
+document.addEventListener('buku:tambah', () => {
+  books.splice(0, books.length, ...RakKuData.allBooks());
   state.cat = 'Semua'; state.status = ''; state.page = 1;
   renderStats(); renderFilters(); renderBooks();
 });
@@ -267,7 +269,8 @@ renderStats(); renderFilters(); renderBooks();
    Buku dengan judul yang sudah ada dilewati; baris tidak valid dilaporkan. Setelah selesai, event "buku:ubah" memuat ulang daftar. */
 (() => {
   const CATS = ['Fiksi', 'Non Fiksi', 'Teknologi', 'Pengembangan Diri', 'Sejarah'];
-  const HEAD = ['No', 'Judul Buku', 'Penulis', 'Penerbit', 'Tahun Terbit', 'ISBN', 'Halaman', 'Stok', 'Tanggal Masuk', 'Keterangan', 'Favorit'];
+  const HEAD = ['No', 'Judul Buku', 'Penulis', 'Penerbit', 'Tahun Terbit', 'ISBN', 'Halaman', 'Qty', 'Tanggal Masuk', 'Keterangan', 'Favorit'];
+  let addToStock = true;     // pilihan di pop up Import: judul yang sudah ada -> Qty ditambahkan ke stok
   const NC = HEAD.length;
   const MAX_BYTES = 8 * 1024 * 1024;
   const norm = s => RakKuData.norm(s);
@@ -294,7 +297,8 @@ renderStats(); renderFilters(); renderBooks();
     const tips = [
       ['Petunjuk', 'Isi buku di bawah judul kategori yang sesuai. Jangan mengubah judul kategori dan baris header (hijau).'],
       ['Wajib diisi', 'Judul Buku dan Penulis. Kolom lain boleh dikosongkan. Baris tanpa judul dan penulis diabaikan.'],
-      ['Format', 'Tahun Terbit & Halaman = angka. Favorit = Ya / Tidak. Tanggal Masuk = dd/mm/yyyy. Keterangan = Stok tersedia / Sedang dibaca. Kolom No & Stok tidak dibaca.'],
+      ['Qty', 'Jumlah eksemplar buku yang sama, cukup isi angkanya (mis. 100). Kosong = 1. Judul yang sudah ada di koleksi: Qty ditambahkan ke stok.'],
+      ['Format', 'Tahun Terbit, Halaman & Qty = angka. Favorit = Ya / Tidak. Tanggal Masuk = dd/mm/yyyy. Keterangan = Stok tersedia / Sedang dibaca. Kolom No tidak dibaca.'],
     ];
     tips.forEach(([k2, v], i) => {
       const rr = 3 + i, edge = i === 0 ? 'top' : i === tips.length - 1 ? 'bottom' : '';
@@ -316,6 +320,7 @@ renderStats(); renderFilters(); renderBooks();
       HEAD.forEach((h, i) => { ws.getCell(r, i + 1).value = h; }); paint(r, GREEN, 'FFFFFFFF', true); r++;
       for (let i = 0; i < 5; i++) {            // 5 baris kosong per kategori; tambah baris sendiri bila perlu
         ws.getCell(r, 1).value = i + 1; paint(r, 'FFFFFFFF', 'FF1F2D26');
+        ws.getCell(r, 8).dataValidation = { type: 'whole', operator: 'greaterThanOrEqual', formulae: [1], allowBlank: true, showErrorMessage: true, errorTitle: 'Qty', error: 'Isi angka bulat minimal 1.' };
         ws.getCell(r, 10).dataValidation = { type: 'list', allowBlank: true, formulae: ['"Stok tersedia,Sedang dibaca"'] };
         ws.getCell(r, 11).dataValidation = { type: 'list', allowBlank: true, formulae: ['"Ya,Tidak"'] };
         r++;
@@ -377,7 +382,7 @@ renderStats(); renderFilters(); renderBooks();
       if (!cat) { errors.push(`Baris ${n} (${judul || penulis}): kategori “${catName}” tidak dikenal.`); continue; }
       const ket = asStr(c(10));
       rows.push({ _n: n, judul, penulis, kategori: cat, status: /dibaca/i.test(ket) ? 'dibaca' : 'tersedia', penerbit: asStr(c(4)), tahun: asStr(c(5)),
-        isbn: asStr(c(6)), halaman: asStr(c(7)), ditambahkan: toISO(c(9)), catatan: '', favorit: c(11) });
+        isbn: asStr(c(6)), halaman: asStr(c(7)), qty: asStr(c(8)), ditambahkan: toISO(c(9)), catatan: '', favorit: c(11) });
     }
     return { rows, errors, sections };
   }
@@ -393,27 +398,38 @@ renderStats(); renderFilters(); renderBooks();
     if (r.halaman.trim() !== '') { halaman = Number(r.halaman); if (!Number.isInteger(halaman) || halaman < 1 || halaman > 10000) return { err: `Baris ${n} (${judul}): jumlah halaman tidak valid.` }; }
     const isbn = r.isbn.trim();
     if (isbn && !/^[0-9Xx-]{10,17}$/.test(isbn)) return { err: `Baris ${n} (${judul}): ISBN tidak valid.` };
+    let qty = 1;
+    if (String(r.qty == null ? '' : r.qty).trim() !== '') { qty = Number(String(r.qty).trim().replace(',', '.')); if (!Number.isInteger(qty) || qty < 1 || qty > RakKuData.MAX_QTY) return { err: `Baris ${n} (${judul}): Qty harus angka bulat 1 - ${RakKuData.MAX_QTY.toLocaleString('id-ID')}.` }; }
     return { ok: { judul: judul.slice(0, 120), penulis: penulis.slice(0, 80), kategori: r.kategori, status: STATUS[r.status] || 'Tersedia',
-      penerbit: r.penerbit.trim().slice(0, 80), tahun, isbn, halaman, catatan: '', cover: '', ditambahkan: r.ditambahkan || undefined,
+      penerbit: r.penerbit.trim().slice(0, 80), tahun, isbn, halaman, qty, catatan: '', cover: '', ditambahkan: r.ditambahkan || undefined,
       favorit: /^(ya|y|1|true|yes)$/i.test(String(r.favorit == null ? '' : r.favorit).trim()) } };
   }
 
+  /* Judul baru -> dibuat dengan stok = Qty. Judul yang sudah ada -> Qty ditambahkan ke stok (bila opsi dicentang) atau dilewati.
+     Judul yang sama di beberapa baris file digabung: Qty dijumlahkan. */
   function importRows(rows, errors) {
-    const seen = new Set(RakKuData.allBooks().map(b => norm(b.t)));
-    const good = []; let dup = 0;
+    const have = new Set(RakKuData.allBooks().map(b => norm(b.t)));
+    const fresh = new Map(), plus = new Map(); let dup = 0;
     rows.forEach(r => {
       const res = clean(r);
       if (res.err) { errors.push(res.err); return; }
       const k = norm(res.ok.judul);
-      if (seen.has(k)) { dup++; return; }
-      seen.add(k); good.push(res.ok);
+      if (have.has(k)) {
+        if (!addToStock) { dup++; return; }
+        const p = plus.get(k); p ? (p.n += res.ok.qty) : plus.set(k, { judul: res.ok.judul, n: res.ok.qty });
+      } else if (fresh.has(k)) {
+        if (!addToStock) { dup++; return; }
+        fresh.get(k).qty = Math.min(RakKuData.MAX_QTY, fresh.get(k).qty + res.ok.qty);
+      } else fresh.set(k, res.ok);
     });
-    if (good.length) {
-      try { RakKuData.addBooks(good); }
-      catch (e) { return { added: 0, dup, errors: ['Penyimpanan browser penuh atau diblokir; tidak ada buku yang tersimpan.'] }; }
-      document.dispatchEvent(new CustomEvent('buku:ubah'));
-    }
-    return { added: good.length, dup, errors };
+    const good = [...fresh.values()];
+    try {
+      if (good.length) RakKuData.addBooks(good);
+      plus.forEach(p => RakKuData.addStock(p.judul, p.n));
+    } catch (e) { return { added: 0, stock: 0, qty: 0, dup, errors: ['Penyimpanan browser penuh atau diblokir; data tidak tersimpan.'] }; }
+    if (good.length || plus.size) document.dispatchEvent(new CustomEvent('buku:ubah'));
+    const qty = good.reduce((n, b) => n + b.qty, 0) + [...plus.values()].reduce((n, p) => n + p.n, 0);
+    return { added: good.length, stock: plus.size, qty, dup, errors };
   }
 
   /* ---------- Pop up ---------- */
@@ -438,28 +454,32 @@ renderStats(); renderFilters(); renderBooks();
         <li><b>Simpan file</b>, kemudian pilih file tersebut untuk diimpor.</li>
       </ol>
       <button type="button" class="io-dl" data-dl><i class="fa-solid fa-file-excel"></i> Unduh Template (.xlsx)</button>
+      <label class="io-opt"><input type="checkbox" data-plus ${addToStock ? 'checked' : ''}><span>Judul yang sudah ada: tambahkan Qty ke stok<small>Hilangkan centang bila Anda mengimpor ulang file Export Laporan, agar stok tidak ganda.</small></span></label>
       <div class="cf-act">
         <button type="button" class="mb-btn ghost" data-no>Batal</button>
         <button type="button" class="mb-btn primary" data-pick><i class="fa-solid fa-folder-open"></i> Pilih File</button>
       </div>`;
     d.querySelector('[data-no]').addEventListener('click', () => d.close());
     d.querySelector('[data-dl]').addEventListener('click', downloadTemplate);
+    d.querySelector('[data-plus]').addEventListener('change', e => { addToStock = e.target.checked; });
     d.querySelector('[data-pick]').addEventListener('click', () => { d.close(); fileIn.value = ''; fileIn.click(); });
     d.showModal();
     d.querySelector('[data-dl]').focus();
   }
 
   function showResult(res, fileName) {
-    const d = ensure(), ok = res.added > 0;
+    const d = ensure(), ok = res.added > 0 || res.stock > 0;
     d.innerHTML = `
       <span class="cf-ico ${ok ? 'ok' : ''}"><i class="fa-solid ${ok ? 'fa-circle-check' : 'fa-triangle-exclamation'}"></i></span>
       <h2>${ok ? 'Import selesai' : 'Tidak ada buku yang diimpor'}</h2>
       <p style="text-align:center">${esc2(fileName)}</p>
       <div class="io-sum">
-        <div><b>${res.added}</b><small>Ditambahkan</small></div>
+        <div><b>${res.added}</b><small>Judul baru</small></div>
+        <div><b>${res.stock}</b><small>Stok ditambah</small></div>
         <div><b>${res.dup}</b><small>Dilewati (sudah ada)</small></div>
         <div><b>${res.errors.length}</b><small>Baris bermasalah</small></div>
       </div>
+      ${ok ? `<p class="io-hint" style="text-align:center">Total <b>${(res.qty || 0).toLocaleString('id-ID')}</b> eksemplar masuk ke stok.</p>` : ''}
       ${res.errors.length ? `<ul class="io-list">${res.errors.slice(0, 50).map(e => `<li>${esc2(e)}</li>`).join('')}${res.errors.length > 50 ? `<li>…dan ${res.errors.length - 50} lainnya</li>` : ''}</ul>` : ''}
       <div class="cf-act"><button type="button" class="mb-btn primary" data-ok><i class="fa-solid fa-check"></i> Tutup</button></div>`;
     d.querySelector('[data-ok]').addEventListener('click', () => d.close());

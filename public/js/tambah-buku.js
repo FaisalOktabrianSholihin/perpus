@@ -21,6 +21,7 @@
     penulis: $("fPenulis"),
     kategori: $("fKategori"),
     status: $("fStatus"),
+    qty: $("fQty"),
     penerbit: $("fPenerbit"),
     tahun: $("fTahun"),
     isbn: $("fIsbn"),
@@ -55,9 +56,19 @@
     const thisYear = new Date().getFullYear();
 
     if (!f.judul.value.trim()) errors.judul = "Judul buku wajib diisi.";
-    if (editing && f.judul.value.trim() && RakKuData.titleExists(f.judul.value.trim(), editing)) errors.judul = "Judul ini sudah ada di koleksi.";
+    if (f.judul.value.trim() && RakKuData.titleExists(f.judul.value.trim(), editing)) {
+      errors.judul = editing ? "Judul ini sudah ada di koleksi." : "Judul ini sudah ada. Untuk menambah stok, ubah Qty lewat menu Edit buku.";
+    }
     if (!f.penulis.value.trim()) errors.penulis = "Nama penulis wajib diisi.";
     if (!f.kategori.value) errors.kategori = "Pilih salah satu kategori.";
+
+    const q = Number(f.qty.value);
+    if (f.qty.value === "" || !Number.isInteger(q) || q < 1 || q > RakKuData.MAX_QTY) {
+      errors.qty = "Isi angka bulat 1 – " + RakKuData.MAX_QTY.toLocaleString("id-ID") + ".";
+    } else if (editing) {
+      const st = RakKuData.bookStock(editing);
+      if (st && q < st.out) errors.qty = "Tidak boleh kurang dari buku yang sedang dipinjam (" + st.out + ").";
+    }
 
     if (f.tahun.value !== "") {
       const t = Number(f.tahun.value);
@@ -163,6 +174,7 @@
   function openForm() {
     editing = null;
     f.judul.disabled = f.status.disabled = false;
+    $("hint-qty").textContent = "Jumlah eksemplar buku ini.";
     setMode(false);
     resetForm();
     if (typeof dlg.showModal === "function") dlg.showModal();
@@ -180,7 +192,10 @@
     f.judul.value = b.judul || "";
     f.penulis.value = b.penulis || "";
     f.kategori.value = b.kategori || "";
-    f.status.value = b.status || "Tersedia";
+    f.status.value = b.status === "Dibaca" ? "Dibaca" : "Tersedia";
+    f.qty.value = b.qty || 1;
+    const st = RakKuData.bookStock(b.judul);
+    $("hint-qty").textContent = st && st.out ? st.out + " sedang dipinjam, sisa stok " + st.stok + "." : "Jumlah eksemplar buku ini.";
     f.penerbit.value = b.penerbit || "";
     f.tahun.value = b.tahun || "";
     f.isbn.value = b.isbn || "";
@@ -188,10 +203,9 @@
     f.catatan.value = b.catatan || "";
     f.favorit.checked = !!b.favorit;
     showCover(b.cover || "");
-    // buku yang sedang dipinjam: judul & status dikunci (status mengikuti data Peminjaman)
+    // buku yang sedang dipinjam: judul dikunci (peminjaman terhubung lewat judul)
     const loaned = RakKuData.loans().some((l) => RakKuData.norm(l.judul) === RakKuData.norm(b.judul));
-    f.judul.disabled = f.status.disabled = loaned;
-    if (loaned) f.status.value = "Dipinjam";
+    f.judul.disabled = loaned;
     if (typeof dlg.showModal === "function") dlg.showModal();
     else dlg.setAttribute("open", "");
     (loaned ? f.penulis : f.judul).focus();
@@ -240,6 +254,7 @@
         kategori: kategori,
         kategoriSlug: kategori.toLowerCase().replace(/\s+/g, "-"),
         status: f.status.value,
+        qty: Number(f.qty.value),
         penerbit: f.penerbit.value.trim(),
         tahun: f.tahun.value ? Number(f.tahun.value) : null,
         isbn: f.isbn.value.trim(),
@@ -262,6 +277,7 @@
       kategori: kategori,
       kategoriSlug: kategori.toLowerCase().replace(/\s+/g, "-"),
       status: f.status.value,
+      qty: Number(f.qty.value),
       penerbit: f.penerbit.value.trim(),
       tahun: f.tahun.value ? Number(f.tahun.value) : null,
       isbn: f.isbn.value.trim(),

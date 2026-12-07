@@ -28,7 +28,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .fab:active{transform:scale(.94)}
 
 /* Kartu statistik: palet kalem + gradasi lembut */
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:16px}
 .stat{--c:#0f6b43;position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:76px;border-radius:18px;
   background:
     radial-gradient(120% 150% at 100% 0%,color-mix(in srgb,var(--c) 14%,transparent),transparent 58%),
@@ -114,12 +114,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #pagination button.active{background:var(--green);border-color:var(--green);color:#fff}
 #pagination button:disabled{opacity:.4;cursor:default}
 
-@media(max-width:1100px){.stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:900px){
   .koleksi{padding:14px 14px 24px}
   .fab{right:16px;bottom:16px}
 }
-@media(max-width:480px){.stats{grid-template-columns:1fr}}
+@media(max-width:640px){.stats{grid-template-columns:1fr}}
 
 @media(prefers-reduced-motion:reduce){
   .stat,.card,.chip,.btn-add,.cover,.ico{transition:none}
@@ -252,7 +251,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .cf.io h2{text-align:center}
 .cf.io .cf-ico{display:grid;margin:0 auto 10px}
 .cf-ico.ok{background:var(--green-soft);color:var(--green)}
-.io-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 4px;text-align:center}
+.io-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px;margin:14px 0 4px;text-align:center}
 .io-sum div{padding:10px 6px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .io-sum b{display:block;font-size:20px}
 .io-sum small{font-size:11px;color:var(--muted)}
@@ -264,3 +263,18 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .io-steps li{padding-left:2px}
 .io-dl{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px;border-radius:12px;border:1.5px dashed var(--green);background:var(--green-soft);color:var(--green);font-weight:700;font-size:12.5px;transition:background .2s,transform .2s var(--ease)}
 .io-dl:hover{background:#d3eddf;transform:translateY(-1px)}
+
+/* ===== Stok (Qty) pada kartu buku ===== */
+.stok{display:inline-flex;align-items:baseline;gap:3px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.stok b{font-size:13px;font-weight:800;color:var(--green)}
+.stok.habis b{color:#c62828}
+.stok.sebagian b{color:#b7791f}
+.list .card .stok{flex:none;min-width:84px}
+
+/* Petunjuk kecil di bawah kolom form */
+.mb-hint{font-size:10.5px;color:var(--muted);line-height:1.35}
+
+/* Opsi pada pop up Import */
+.io-opt{display:flex;gap:9px;align-items:flex-start;margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:12px;line-height:1.45;cursor:pointer;text-align:left}
+.io-opt input{margin-top:2px;accent-color:var(--green);flex:none}
+.io-opt small{display:block;color:var(--muted);font-size:11px;margin-top:2px}

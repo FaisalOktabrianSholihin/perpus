@@ -44,14 +44,14 @@
   <section class="panel">
     <div class="card">
       <span class="badge-ic"><svg viewBox="0 0 48 48" fill="#fff" aria-hidden="true"><path d="M23.2 12.7C21.5 9.7 17.5 8.2 10.8 8.2V29.6C17 29.6 21 30.8 23.2 32.6Z"/><path d="M24.8 12.7C26.5 9.7 30.5 8.2 37.2 8.2V29.6C31 29.6 27 30.8 24.8 32.6Z"/><path d="M7.7 12.8Q7.7 12 8.5 12H9.2Q9.5 12 9.5 12.6V30.6C15.2 30.6 20.2 31.6 24 35.2C27.8 31.6 32.8 30.6 38.5 30.6V12.6Q38.5 12 38.8 12H39.5Q40.3 12 40.3 12.8V33Q40.3 33.8 39.5 33.8C33 33.8 28 34.8 24 37.4C20 34.8 15 33.8 8.5 33.8Q7.7 33.8 7.7 33Z"/></svg></span>
-      <h2>Selamat Datang Kembali!</h2>
-      <p class="sub">Masuk untuk melanjutkan ke perpustakaan Anda.</p>
+      <h2 id="cardTitle">Selamat Datang Kembali!</h2>
+      <p class="sub" id="cardSub">Masuk untuk melanjutkan ke perpustakaan Anda.</p>
 
       <form id="loginForm" novalidate>
-        <label for="user">Email atau Username</label>
+        <label for="user">Username</label>
         <div class="field">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#5f6b64" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 7 9-7"/></svg>
-          <input id="user" name="user" type="text" placeholder="Masukkan email atau username Anda" autocomplete="username">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#5f6b64" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+          <input id="user" name="user" type="text" placeholder="Masukkan username Anda" autocomplete="username" autocapitalize="none" spellcheck="false">
         </div>
         <small class="err" id="userErr"></small>
 
@@ -67,9 +67,45 @@
 
         <div class="opts">
           <label class="check"><input type="checkbox" id="remember"><span></span>Ingat saya</label>
+          <a href="#" class="green" id="forgotLink">Lupa kata sandi?</a>
         </div>
 
         <button type="submit" class="btn-primary">Masuk</button>
+      </form>
+
+      <!-- Lupa kata sandi: reset dengan kode pemulihan (dibuat di Pengaturan > Keamanan) -->
+      <form id="forgotForm" novalidate hidden>
+        <label for="fUser">Username</label>
+        <div class="field">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#5f6b64" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+          <input id="fUser" type="text" placeholder="Username Anda" autocomplete="username" autocapitalize="none" spellcheck="false">
+        </div>
+        <small class="err" id="fUserErr"></small>
+
+        <label for="fCode">Kode pemulihan</label>
+        <div class="field">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#5f6b64" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3M14 9l2 2"/></svg>
+          <input id="fCode" type="text" placeholder="Contoh: K7M2P-9XQ4T" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24">
+        </div>
+        <small class="err" id="fCodeErr"></small>
+
+        <label for="fPass">Kata sandi baru</label>
+        <div class="field">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#5f6b64" stroke-width="1.6" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+          <input id="fPass" type="password" placeholder="Minimal 8 karakter" autocomplete="new-password">
+        </div>
+        <small class="err" id="fPassErr"></small>
+
+        <label for="fPass2">Ulangi kata sandi baru</label>
+        <div class="field">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#5f6b64" stroke-width="1.6" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+          <input id="fPass2" type="password" autocomplete="new-password">
+        </div>
+        <small class="err" id="fPass2Err"></small>
+
+        <button type="submit" class="btn-primary">Atur Ulang Kata Sandi</button>
+        <p class="back"><a href="#" class="green" id="backLogin">Kembali ke halaman masuk</a></p>
+        <p class="hint-recovery">Belum punya kode pemulihan? Kode dibuat dari menu Pengaturan &rsaquo; Keamanan setelah Anda masuk. Jika kode hilang, hubungi pengelola aplikasi.</p>
       </form>
     </div>
   </section>

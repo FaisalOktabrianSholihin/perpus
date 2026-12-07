@@ -39,11 +39,6 @@
           <div><b id="statDipinjam">0</b><small>Sedang Dipinjam</small></div>
           <svg class="wave" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50C30 46 50 30 80 38S130 46 160 26 190 16 200 10V60H0Z"/></svg>
         </article>
-        <article class="stat s-purple" data-stat="favorit" title="Tampilkan buku favorit">
-          <span class="ico"><i class="fa-solid fa-star"></i></span>
-          <div><b id="statFavorit">0</b><small>Favorit</small></div>
-          <svg class="wave" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50C30 46 50 30 80 38S130 46 160 26 190 16 200 10V60H0Z"/></svg>
-        </article>
       </section>
 
       <section class="toolbar">
@@ -125,12 +120,19 @@
           </div>
 
           <div class="mb-field">
+            <label for="fQty">Jumlah stok (Qty) <em>*</em></label>
+            <input id="fQty" name="qty" type="number" min="1" max="100000" step="1" value="1" inputmode="numeric" placeholder="Contoh: 100">
+            <small class="mb-hint" id="hint-qty">Jumlah eksemplar buku ini.</small>
+            <small class="mb-err" id="err-qty"></small>
+          </div>
+
+          <div class="mb-field">
             <label for="fStatus">Status</label>
             <select id="fStatus" name="status">
               <option value="Tersedia" selected>Tersedia</option>
-              <option value="Dipinjam">Dipinjam</option>
               <option value="Dibaca">Sedang dibaca</option>
             </select>
+            <small class="mb-hint">"Dipinjam" diatur otomatis dari menu Peminjaman.</small>
             <small class="mb-err" id="err-status"></small>
           </div>
 

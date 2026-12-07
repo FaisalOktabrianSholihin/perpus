@@ -50,7 +50,7 @@
           <span><b>Denda</b><small>Nominal denda keterlambatan</small></span></button>
         <button class="ps-nav-item" role="tab" aria-selected="false" data-tab="keamanan">
           <span class="ps-nav-ico"><svg class="i"><use href="#i-lock"/></svg></span>
-          <span><b>Keamanan</b><small>Nama pengguna, email &amp; kata sandi</small></span></button>
+          <span><b>Keamanan</b><small>Username, email, sandi &amp; pemulihan</small></span></button>
       </aside>
 
       <div class="ps-content">
@@ -209,19 +209,19 @@
         <!-- ===== KEAMANAN ===== -->
         <section class="ps-panel" id="keamanan" role="tabpanel">
           <article class="ps-card">
-            <header class="ps-head"><h2>Nama Pengguna</h2><p>Ganti nama yang tampil di pojok kanan atas semua halaman.</p></header>
+            <header class="ps-head"><h2>Username</h2><p>Dipakai untuk masuk ke aplikasi, dan tampil di pojok kanan atas semua halaman.</p></header>
             <div class="ps-body">
               <div class="ps-field" id="psUserF">
-                <label for="psUser">Nama Pengguna</label>
-                <div class="ps-inwrap"><input id="psUser" type="text" maxlength="30" autocomplete="username" placeholder="Masukkan nama pengguna"><span class="ps-count" data-count="psUser"></span></div>
+                <label for="psUser">Username</label>
+                <div class="ps-inwrap"><input id="psUser" type="text" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Masukkan username" value="{{ auth()->user()->name }}" data-current="{{ auth()->user()->name }}"><span class="ps-count" data-count="psUser"></span></div>
                 <span class="ps-err" id="psUserE"></span>
               </div>
             </div>
-            <footer class="ps-foot"><button type="button" class="ps-btn ghost" id="psUserReset">Batalkan</button><button type="button" class="ps-btn solid" id="psUserSave"><svg class="i"><use href="#i-save"/></svg>Simpan Nama</button></footer>
+            <footer class="ps-foot"><button type="button" class="ps-btn ghost" id="psUserReset">Batalkan</button><button type="button" class="ps-btn solid" id="psUserSave"><svg class="i"><use href="#i-save"/></svg>Simpan Username</button></footer>
           </article>
 
           <article class="ps-card ps-card-gap">
-            <header class="ps-head"><h2>Email</h2><p>Ganti email yang dipakai untuk masuk ke akun Anda.</p></header>
+            <header class="ps-head"><h2>Email</h2><p>Email kontak akun Anda. Untuk masuk, gunakan username.</p></header>
             <div class="ps-body">
               <div class="ps-field" id="psEmailF">
                 <label for="psEmail">Email</label>
@@ -245,6 +245,33 @@
               </div>
             </div>
             <footer class="ps-foot"><button type="button" class="ps-btn solid" id="psPwBtn"><svg class="i"><use href="#i-shield"/></svg>Perbarui Kata Sandi</button></footer>
+          </article>
+
+          <article class="ps-card ps-card-gap">
+            <header class="ps-head"><h2>Kode Pemulihan</h2><p>Bila lupa kata sandi, kode ini dipakai di halaman masuk (&ldquo;Lupa kata sandi?&rdquo;) untuk membuat kata sandi baru. Tidak perlu email atau internet.</p></header>
+            <div class="ps-body">
+              @php($rcCount = count(auth()->user()->recovery_codes ?? []))
+              <p class="ps-rc-status {{ $rcCount ? 'ok' : 'warn' }}" id="psRcStatus">
+                @if ($rcCount)
+                  {{ $rcCount }} dari 8 kode pemulihan masih berlaku.
+                @else
+                  Belum ada kode pemulihan. Sangat disarankan membuatnya sekarang.
+                @endif
+              </p>
+              <div class="ps-field" id="psRcPwF"><label for="psRcPw">Kata sandi Anda (untuk konfirmasi)</label>
+                <input id="psRcPw" type="password" autocomplete="current-password"><span class="ps-err" id="psRcPwE"></span></div>
+
+              <div class="ps-rc-box" id="psRcBox" hidden>
+                <p class="ps-rc-warn"><b>Simpan sekarang.</b> Kode ini hanya ditampilkan satu kali. Tiap kode hanya bisa dipakai sekali, dan membuat kode baru menghapus semua kode lama.</p>
+                <ol class="ps-rc-grid" id="psRcGrid"></ol>
+                <div class="ps-rc-act">
+                  <button type="button" class="ps-btn ghost" id="psRcCopy">Salin</button>
+                  <button type="button" class="ps-btn ghost" id="psRcSave">Unduh (.txt)</button>
+                </div>
+              </div>
+              <p class="ps-hint" style="margin-top:12px">Simpan kode di tempat aman yang terpisah dari komputer ini (dicetak atau di buku catatan). Siapa pun yang memegang kode dapat mengganti kata sandi Anda.</p>
+            </div>
+            <footer class="ps-foot"><button type="button" class="ps-btn solid" id="psRcBtn"><svg class="i"><use href="#i-shield"/></svg>Buat Kode Pemulihan Baru</button></footer>
           </article>
         </section>
 

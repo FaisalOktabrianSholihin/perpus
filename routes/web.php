@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::post('/lupa-sandi', [AuthController::class, 'resetWithRecoveryCode'])->middleware('throttle:5,1');
 });
 
 /* ---------- Setelah login ---------- */
@@ -23,6 +24,10 @@ Route::middleware('auth')->group(function () {
     Route::view('/laporan', 'pages.laporan')->name('laporan');
     Route::view('/pengaturan', 'pages.pengaturan')->name('pengaturan');
 
+    // Master data
+    Route::view('/master-anggota', 'pages.master', ['jenis' => 'anggota'])->name('master.anggota');
+    Route::view('/master-siswa', 'pages.master', ['jenis' => 'siswa'])->name('master.siswa');
+
     Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
 
     // API yang dipanggil JavaScript frontend
@@ -31,9 +36,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/storage', [StorageController::class, 'store']);
         Route::put('/password', [AuthController::class, 'updatePassword']);
         Route::put('/email', [AuthController::class, 'updateEmail']);
+        Route::put('/username', [AuthController::class, 'updateUsername']);
+        Route::post('/recovery-codes', [AuthController::class, 'generateRecoveryCodes'])->middleware('throttle:5,1');
     });
 });
 
 // Tautan lama "*.html" (mis. dashboard.html) tetap berfungsi
 Route::get('/{page}.html', fn (string $page) => redirect('/'.$page))
-    ->where('page', 'dashboard|koleksi|peminjaman|riwayat-peminjaman|kategori-buku|laporan|pengaturan|login');
+    ->where('page', 'dashboard|koleksi|peminjaman|riwayat-peminjaman|kategori-buku|laporan|pengaturan|master-anggota|master-siswa|login');

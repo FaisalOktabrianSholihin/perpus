@@ -3,7 +3,7 @@
    supaya angka & daftar di semua halaman selalu sama.
    Disimpan di localStorage browser; ganti bagian SEED di bawah dengan data dari API / database Anda. */
 window.RakKuData = (() => {
-  const KEY = { buku: 'rakku.buku.baru', pinjam: 'rakku.peminjaman.v1', riwayat: 'rakku.riwayat.v1', ubah: 'rakku.buku.ubah', denda: 'rakku.denda.v1' };
+  const KEY = { buku: 'rakku.buku.baru', pinjam: 'rakku.peminjaman.v1', riwayat: 'rakku.riwayat.v1', ubah: 'rakku.buku.ubah', denda: 'rakku.denda.v1', siswa: 'rakku.siswa.v1', anggota: 'rakku.anggota.v1' };
   const read = (k, def) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? def : v; } catch (e) { return def; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const clone = x => JSON.parse(JSON.stringify(x));
@@ -75,10 +75,14 @@ window.RakKuData = (() => {
   const setDendaPerHari = n => { n = Math.round(Number(n)); if (!(n >= 0 && n <= DENDA_MAKS)) return false; write(KEY.denda, n); return true; };
 
   /* ---------- Fungsi ---------- */
-  const fromForm = d => ({ t: d.judul, a: d.penulis, c: d.kategori, s: d.status || 'Tersedia', h: hueFrom(d.judul), img: d.cover || '', fav: d.favorit ? 1 : 0, added: d.ditambahkan || '' });
+  /* Qty = jumlah eksemplar (stok total) satu judul buku. Kosong / tidak valid = 1. */
+  const MAX_QTY = 100000;
+  const toQty = v => { const n = Math.floor(Number(v)); return n >= 1 ? Math.min(n, MAX_QTY) : 1; };
+
+  const fromForm = d => ({ t: d.judul, a: d.penulis, c: d.kategori, s: d.status || 'Tersedia', h: hueFrom(d.judul), img: d.cover || '', fav: d.favorit ? 1 : 0, added: d.ditambahkan || '', qty: toQty(d.qty) });
 
   // Data lama yang masih memakai field "divisi" otomatis dibaca sebagai "kelas"
-  const loans = () => { const v = read(KEY.pinjam, null); return (Array.isArray(v) ? v : clone(LOANS)).map(l => (l.kelas === undefined && l.divisi !== undefined) ? { ...l, kelas: l.divisi } : l); };
+  const loans = () => { const v = read(KEY.pinjam, null); return (Array.isArray(v) ? v : clone(LOANS)).map(l => { l = (l.kelas === undefined && l.divisi !== undefined) ? { ...l, kelas: l.divisi } : l; return { ...l, qty: toQty(l.qty) }; }); };
   const saveLoans = list => write(KEY.pinjam, list);
   const riwayat = () => { const v = read(KEY.riwayat, null); return Array.isArray(v) ? v : clone(RIWAYAT); };
   const addRiwayat = r => { const list = riwayat(); list.unshift(r); write(KEY.riwayat, list); };
@@ -86,19 +90,38 @@ window.RakKuData = (() => {
   /* Perubahan pada buku bawaan (SEED): { [judul asli, huruf kecil]: data form | { hapus: 1 } } */
   const ubah = () => { const v = read(KEY.ubah, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
 
-  /* Semua buku (terbaru di depan). Status ikut peminjaman: buku yang sedang dipinjam = "Dipinjam",
-     buku yang sudah dikembalikan kembali "Tersedia". */
+  /* Semua buku (terbaru di depan).
+     Stok dihitung dari Qty dikurangi buku yang sedang dipinjam (Peminjaman):
+       qty = jumlah eksemplar, out = sedang dipinjam, stok = sisa di perpustakaan.
+     Status \"Dipinjam\" hanya muncul bila stok habis; selama masih ada sisa, buku \"Tersedia\". */
+  function borrowedMap() {
+    const m = new Map();
+    loans().forEach(l => m.set(norm(l.judul), (m.get(norm(l.judul)) || 0) + l.qty));
+    return m;
+  }
   function allBooks() {
-    const loaned = new Set(loans().map(l => norm(l.judul)));
+    const used = borrowedMap();
     const o = ubah();
+    const fin = b => {
+      const qty = toQty(b.qty), out = Math.min(qty, used.get(norm(b.t)) || 0), stok = qty - out;
+      return { ...b, qty, out, stok, s: stok === 0 ? 'Dipinjam' : (b.s === 'Dibaca' ? 'Dibaca' : 'Tersedia') };
+    };
     const base = clone(BOOKS).filter(b => !(o[norm(b.t)] && o[norm(b.t)].hapus)).map(b => {
       const x = o[norm(b.t)];
-      if (x) b = { ...b, t: x.judul, a: x.penulis, c: x.kategori, s: x.status || b.s, img: x.cover || '', fav: x.favorit ? 1 : 0 };
-      return { ...b, s: loaned.has(norm(b.t)) ? 'Dipinjam' : (b.s === 'Dipinjam' ? 'Tersedia' : b.s) };
+      if (x) b = { ...b, t: x.judul, a: x.penulis, c: x.kategori, s: x.status || b.s, img: x.cover || '', fav: x.favorit ? 1 : 0, qty: x.qty };
+      return fin(b);
     });
-    const extra = added().map(fromForm).map(b => loaned.has(norm(b.t)) ? { ...b, s: 'Dipinjam' } : b).reverse();
+    const extra = added().map(fromForm).map(fin).reverse();
     return [...extra, ...base];
   }
+
+  /* Ringkasan stok: total = tersedia + dipinjam (dalam eksemplar), judul = jumlah judul */
+  function stats() {
+    const bs = allBooks();
+    const sum = k => bs.reduce((n, b) => n + b[k], 0);
+    return { judul: bs.length, total: sum('qty'), tersedia: sum('stok'), dipinjam: sum('out') };
+  }
+  const bookStock = title => { const b = allBooks().find(x => norm(x.t) === norm(title)); return b ? { qty: b.qty, out: b.out, stok: b.stok, book: b } : null; };
 
   /* ---------- Ubah / hapus buku (menu titik tiga di Koleksi) ---------- */
   // Cari buku berdasarkan judul yang tampil: { where: 'added' | 'seed', i, key }
@@ -115,11 +138,11 @@ window.RakKuData = (() => {
   // Data buku dalam bentuk isian form (judul, penulis, kategori, status, penerbit, tahun, isbn, halaman, catatan, favorit, cover)
   function getBook(title) {
     const loc = locate(title); if (!loc) return null;
-    if (loc.where === 'added') return clone(added()[loc.i]);
+    if (loc.where === 'added') return { ...clone(added()[loc.i]), qty: toQty(added()[loc.i].qty) };
     const o = ubah()[loc.key];
-    if (o) return clone(o);
+    if (o) return { ...clone(o), qty: toQty(o.qty) };
     const b = BOOKS.find(x => norm(x.t) === loc.key);
-    return { judul: b.t, penulis: b.a, kategori: b.c, status: b.s, penerbit: '', tahun: null, isbn: '', halaman: null, catatan: '', favorit: !!b.fav, cover: '' };
+    return { judul: b.t, penulis: b.a, kategori: b.c, status: b.s, penerbit: '', tahun: null, isbn: '', halaman: null, catatan: '', favorit: !!b.fav, cover: '', qty: 1 };
   }
 
   // Simpan perubahan; kembali true bila berhasil
@@ -143,13 +166,30 @@ window.RakKuData = (() => {
   // Tambah banyak buku sekaligus (import). list = data berbentuk isian form.
   function addBooks(list) {
     const cur = added(), t = Date.now();
-    list.forEach((d, i) => cur.push({ id: t + i, ...d, kategoriSlug: String(d.kategori).toLowerCase().replace(/\s+/g, '-'), ditambahkan: d.ditambahkan || new Date().toISOString() }));
+    list.forEach((d, i) => cur.push({ id: t + i, ...d, qty: toQty(d.qty), kategoriSlug: String(d.kategori).toLowerCase().replace(/\s+/g, '-'), ditambahkan: d.ditambahkan || new Date().toISOString() }));
     write(KEY.buku, cur);
     return list.length;
   }
 
+  // Tambah stok judul yang sudah ada (import Excel / edit): qty lama + n
+  function addStock(title, n) {
+    const b = getBook(title); if (!b) return false;
+    return updateBook(title, { qty: Math.min(MAX_QTY, toQty(b.qty) + toQty(n)) });
+  }
+
+  /* ---------- Master data: siswa (NISN + kelas) dan anggota (guru, dll. + NIK) ---------- */
+  const listOf = k => { const v = read(k, []); return Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []; };
+  const siswa = () => listOf(KEY.siswa), saveSiswa = l => write(KEY.siswa, l);
+  const anggota = () => listOf(KEY.anggota), saveAnggota = l => write(KEY.anggota, l);
+
+  // Urutan kelas: X < XI < XII, lalu abjad/angka (X IPA 2 sebelum X IPA 10)
+  const ROMAN = { VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12 };
+  const kelasKey = k => { const t = String(k).trim().toUpperCase().split(/\s+/); return [ROMAN[t[0]] || 99, t.slice(1).join(' ')]; };
+  const kelasCompare = (a, b) => { const x = kelasKey(a), y = kelasKey(b); return x[0] - y[0] || x[1].localeCompare(y[1], 'id', { numeric: true }); };
+  const kelasList = () => [...new Set(siswa().map(x => x.kelas).filter(Boolean))].sort(kelasCompare);
+
   const setFavorit = (title, on) => updateBook(title, { favorit: !!on });
   const titleExists = (title, except) => allBooks().some(b => norm(b.t) === norm(title) && norm(b.t) !== norm(except || ''));
 
-  return { DENDA_DEFAULT, DENDA_MAKS, dendaPerHari, setDendaPerHari, today, toISO, hueFrom, norm, fromForm, loans, saveLoans, riwayat, addRiwayat, added, allBooks, getBook, addBooks, updateBook, removeBook, setFavorit, titleExists };
+  return { DENDA_DEFAULT, DENDA_MAKS, MAX_QTY, dendaPerHari, setDendaPerHari, today, toISO, hueFrom, norm, toQty, fromForm, loans, saveLoans, riwayat, addRiwayat, added, allBooks, stats, bookStock, getBook, addBooks, addStock, updateBook, removeBook, setFavorit, titleExists, siswa, saveSiswa, anggota, saveAnggota, kelasList, kelasCompare };
 })();

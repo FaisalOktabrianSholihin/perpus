@@ -30,7 +30,7 @@
   }
   // jumlah buku dihitung langsung dari data Koleksi (js/rakku-data.js), jadi selalu sama dengan halaman Koleksi
   const semuaBuku = RakKuData.allBooks();
-  const jumlahBuku = k => semuaBuku.filter(b => norm(b.c || '') === norm(k.nama)).length;
+  const jumlahBuku = k => semuaBuku.filter(b => norm(b.c || '') === norm(k.nama)).reduce((n, b) => n + b.qty, 0);   // dalam eksemplar (Qty)
 
   /* ---------- Toast ---------- */
   let tt;

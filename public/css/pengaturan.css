@@ -141,3 +141,15 @@ body:has(.ps[data-mode="dark"]){background:#0e1612}
 .ps-sim dt{color:var(--muted)}
 .ps-sim dd{font-weight:800}
 .ps-card-gap{margin-top:18px}
+
+/* Kode pemulihan */
+.ps-rc-status{margin-top:16px;padding:10px 14px;border-radius:12px;font-size:var(--f2);font-weight:700;line-height:1.4}
+.ps-rc-status.ok{background:var(--soft);color:var(--ad)}
+.ps-rc-status.warn{background:#fff4e0;color:#8a5a00}
+.ps-rc-box{margin-top:16px}
+.ps-rc-warn{padding:10px 14px;border-radius:12px;background:#fff4e0;color:#7a4b00;font-size:var(--f2);line-height:1.5}
+.ps-rc-grid{list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
+.ps-rc-grid li{padding:10px 12px;border:1px dashed var(--bd);border-radius:10px;background:var(--field);text-align:center}
+.ps-rc-grid code{font-family:Consolas,"Courier New",monospace;font-size:1.05em;font-weight:800;letter-spacing:.08em;color:var(--ink);user-select:all}
+.ps-rc-act{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:520px){.ps-rc-grid{grid-template-columns:1fr}}

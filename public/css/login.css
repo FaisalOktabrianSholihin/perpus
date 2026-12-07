@@ -185,3 +185,10 @@ label{display:block;font-weight:600;font-size:13px;color:#26352d;margin:0 0 6px}
 }
 @media(max-width:480px){.card{padding:24px 20px}.panel{padding:16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.particles{display:none}}
+
+/* Lupa kata sandi */
+form[hidden]{display:none}
+.err.ok{color:var(--g);font-weight:600}
+.back{text-align:center;margin-top:14px}
+.hint-recovery{margin-top:12px;font-size:11.5px;line-height:1.5;color:var(--mute);text-align:center}
+#fCode{text-transform:uppercase;letter-spacing:.06em}

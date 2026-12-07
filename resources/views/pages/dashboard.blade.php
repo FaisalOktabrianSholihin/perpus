@@ -95,12 +95,5 @@
   <script src="js/dashboard.js"></script>
   <script src="js/sidebar.js"></script>
   <script src="js/topbar.js"></script>
-  <script>
-    (function () {
-      var h = document.getElementById('heroGreeting'); if (!h) return;
-      var n = ''; try { n = (localStorage.getItem('rakku:username') || '').trim(); } catch (e) {}
-      h.textContent = 'Halooo, ' + (n || h.dataset.name) + '!';
-    })();
-  </script>
 </body>
 </html>

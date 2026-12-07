@@ -1,6 +1,6 @@
 /* ===== Halaman Laporan: stok buku per kategori + export PDF / Excel / CSV =====
    Data dari RakKuData (js/rakku-data.js) dan daftar kategori (localStorage), sama seperti halaman Koleksi.
-   Stok: memakai field "stok" dari form Tambah Buku jika ada; selain itu 1 bila buku tidak sedang dipinjam.
+   Qty: jumlah eksemplar tiap judul (kolom Qty di form Tambah Buku / import Excel); total per kategori = jumlah Qty.
    Tanggal Masuk: field "ditambahkan" dari form Tambah Buku (buku bawaan tidak punya tanggal, selalu ikut tampil).
    Rentang tanggal disimpan lewat tombol Simpan dan dipakai oleh tampilan serta semua file export. */
 (() => {
@@ -42,7 +42,7 @@
       nama: n,
       rows: books.filter(b => norm(b.c) === norm(n)).map(b => {
         const d = det.get(norm(b.t)) || {}, k = KET[b.s || 'Tersedia'] || KET.Tersedia;
-        const stok = d.stok !== undefined && d.stok !== '' ? (Number(d.stok) || 0) : (b.s === 'Dipinjam' ? 0 : 1);
+        const stok = b.qty;                               // Qty = jumlah eksemplar (sisa di perpustakaan = b.stok)
         const v = x => (x === undefined || x === null || String(x).trim() === '') ? '-' : x;
         return { t: b.t, a: b.a, stok, tgl: tgl(d.ditambahkan), raw: d.ditambahkan, ket: k[0], cls: k[1],
           pen: v(d.penerbit), thn: v(d.tahun), isbn: v(d.isbn), hal: v(d.halaman), fav: (b.fav || d.favorit) ? 'Ya' : 'Tidak' };
@@ -58,14 +58,14 @@
         ? x.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.t)}</td><td>${esc(r.a)}</td><td>${fmt(r.stok)}</td><td>${esc(r.tgl)}</td><td class="${r.cls}">${esc(r.ket)}</td></tr>`).join('')
         : '<tr><td class="nil" colspan="6">Belum ada buku</td></tr>';
       return `<section class="lp-cat is-open">
-        <button type="button" class="lp-cat-h" aria-expanded="true"><i class="fa-solid fa-book-open lp-cat-i"></i><b>${esc(x.nama)}</b><span>(${fmt(x.rows.length)} Buku)</span><i class="fa-solid fa-chevron-up lp-chev"></i></button>
+        <button type="button" class="lp-cat-h" aria-expanded="true"><i class="fa-solid fa-book-open lp-cat-i"></i><b>${esc(x.nama)}</b><span>(${fmt(sumQty(x.rows))} Buku)</span><i class="fa-solid fa-chevron-up lp-chev"></i></button>
         <div class="lp-cat-b"><table class="lp-t">
-          <thead><tr><th>No</th><th>Judul Buku</th><th>Penulis</th><th>Stok</th><th>Tanggal Masuk</th><th>Keterangan</th></tr></thead>
+          <thead><tr><th>No</th><th>Judul Buku</th><th>Penulis</th><th>Qty</th><th>Tanggal Masuk</th><th>Keterangan</th></tr></thead>
           <tbody>${rows}</tbody>
-          <tfoot><tr><td colspan="3">Total ${esc(x.nama)}</td><td>${fmt(x.rows.length)}</td><td colspan="2"></td></tr></tfoot>
+          <tfoot><tr><td colspan="3">Total ${esc(x.nama)}</td><td>${fmt(sumQty(x.rows))}</td><td colspan="2"></td></tr></tfoot>
         </table></div></section>`;
     }).join('');
-    $('lpTotal').textContent = fmt(g.reduce((n, x) => n + x.rows.length, 0));
+    $('lpTotal').textContent = fmt(g.reduce((n, x) => n + sumQty(x.rows), 0));
   }
 
   $('lpList').addEventListener('click', e => {          // buka/tutup kategori
@@ -107,7 +107,7 @@
     const now = new Date();
     const unduhPada = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + ', pukul ' + now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
     const pengguna = ((document.querySelector('.topbar__name') || {}).textContent || 'Pengguna').trim();
-    const jmlBuku = g.reduce((n, x) => n + x.rows.length, 0);
+    const jmlBuku = g.reduce((n, x) => n + sumQty(x.rows), 0);
     const periode = range.from || range.to ? `${range.from ? tgl(range.from) : '...'} - ${range.to ? tgl(range.to) : '...'}` : 'Semua tanggal';
     return {
       unduhPada, pengguna,
@@ -119,8 +119,9 @@
     };
   }
   const fileName = ext => `laporan-stok-buku-${RakKuData.toISO(new Date())}.${ext}`;
-  const HEAD = ['No', 'Judul Buku', 'Penulis', 'Penerbit', 'Tahun Terbit', 'ISBN', 'Halaman', 'Stok', 'Tanggal Masuk', 'Keterangan', 'Favorit'];
-  const NC = HEAD.length, STOK_COL = 8;   // STOK_COL: nomor kolom Stok (mulai 1), tempat jumlah total ditaruh
+  const HEAD = ['No', 'Judul Buku', 'Penulis', 'Penerbit', 'Tahun Terbit', 'ISBN', 'Halaman', 'Qty', 'Tanggal Masuk', 'Keterangan', 'Favorit'];
+  const NC = HEAD.length, STOK_COL = 8;   // STOK_COL: nomor kolom Qty (mulai 1), tempat jumlah total ditaruh
+  const sumQty = rows => rows.reduce((n, r) => n + r.stok, 0);
   const rowArr = (r, i) => [i + 1, r.t, r.a, r.pen, r.thn, r.isbn, r.hal, r.stok, r.tgl, r.ket, r.fav];
   const needLib = ok => { if (!ok) throw new Error('Library belum termuat. Periksa koneksi internet lalu muat ulang halaman.'); };
   function save(blob, name) {
@@ -163,14 +164,14 @@
 
     let r = 3 + di.rows.length + 1, total = 0;
     g.forEach(x => {
-      ws.mergeCells(r, 1, r, NC); ws.getCell(r, 1).value = `${x.nama} (${fmt(x.rows.length)} Buku)`;
+      ws.mergeCells(r, 1, r, NC); ws.getCell(r, 1).value = `${x.nama} (${fmt(sumQty(x.rows))} Buku)`;
       paint(r, SOFT, INK, true); ws.getCell(r, 1).alignment = { horizontal: 'left', vertical: 'middle' }; r++;
       HEAD.forEach((h, i) => { ws.getCell(r, i + 1).value = h; }); paint(r, GREEN, 'FFFFFFFF', true); r++;
       x.rows.forEach((row, i) => { rowArr(row, i).forEach((v, c) => { ws.getCell(r, c + 1).value = v; }); paint(r, 'FFFFFFFF', 'FF1F2D26'); r++; });
       if (!x.rows.length) { ws.mergeCells(r, 1, r, NC); ws.getCell(r, 1).value = 'Belum ada buku'; paint(r, 'FFFFFFFF', 'FF6A7871'); r++; }
-      ws.mergeCells(r, 1, r, STOK_COL - 1); ws.getCell(r, 1).value = 'Total ' + x.nama; ws.getCell(r, STOK_COL).value = x.rows.length;
+      ws.mergeCells(r, 1, r, STOK_COL - 1); ws.getCell(r, 1).value = 'Total ' + x.nama; ws.getCell(r, STOK_COL).value = sumQty(x.rows);
       paint(r, SOFT, INK, true); ws.getCell(r, 1).alignment = { horizontal: 'right', vertical: 'middle' }; r += 2;
-      total += x.rows.length;
+      total += sumQty(x.rows);
     });
     ws.mergeCells(r, 1, r, STOK_COL - 1); ws.getCell(r, 1).value = 'Total Seluruh Buku'; ws.getCell(r, STOK_COL).value = total;
     paint(r, SOFT, INK, true); ws.getCell(r, 1).alignment = { horizontal: 'right', vertical: 'middle' };
@@ -201,11 +202,11 @@
     const soft = { fillColor: [230, 244, 236], textColor: [18, 56, 90], fontStyle: 'bold' };
     const body = []; let total = 0;
     g.forEach(x => {
-      body.push([{ content: `${x.nama} (${fmt(x.rows.length)} Buku)`, colSpan: NC, styles: { ...soft, halign: 'left' } }]);
+      body.push([{ content: `${x.nama} (${fmt(sumQty(x.rows))} Buku)`, colSpan: NC, styles: { ...soft, halign: 'left' } }]);
       if (!x.rows.length) body.push([{ content: 'Belum ada buku', colSpan: NC, styles: { fontStyle: 'italic', halign: 'center' } }]);
       x.rows.forEach((r, i) => body.push(rowArr(r, i).map(String)));
-      body.push([{ content: 'Total ' + x.nama, colSpan: STOK_COL - 1, styles: { ...soft, halign: 'right' } }, { content: fmt(x.rows.length), styles: { ...soft, halign: 'center' } }, { content: '', colSpan: NC - STOK_COL, styles: soft }]);
-      total += x.rows.length;
+      body.push([{ content: 'Total ' + x.nama, colSpan: STOK_COL - 1, styles: { ...soft, halign: 'right' } }, { content: fmt(sumQty(x.rows)), styles: { ...soft, halign: 'center' } }, { content: '', colSpan: NC - STOK_COL, styles: soft }]);
+      total += sumQty(x.rows);
     });
     body.push([{ content: 'Total Seluruh Buku', colSpan: STOK_COL - 1, styles: { ...soft, halign: 'right', fontSize: 9.5 } }, { content: fmt(total), styles: { ...soft, halign: 'center', fontSize: 9.5 } }, { content: '', colSpan: NC - STOK_COL, styles: soft }]);
 

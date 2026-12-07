@@ -231,3 +231,22 @@ body.has-sidebar {
   .sidebar-toggle, .sidebar__collapse { transition: none; }
   .sidebar__link:hover { transform: none; }
 }
+
+/* ===== Menu berkelompok: Master Data ===== */
+button.sidebar__link { width: 100%; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
+.sidebar__caret {
+  width: 14px; height: 14px; margin-left: auto; flex-shrink: 0;
+  fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+  opacity: 0.8; transition: transform 0.3s var(--sb-ease);
+}
+.sidebar__group.is-open > .sidebar__group-btn .sidebar__caret { transform: rotate(180deg); }
+.sidebar__group-btn.is-parent { background: var(--sb-hover); }
+.sidebar__sub { display: none; list-style: none; margin: 3px 0 0; padding: 0 0 0 12px; flex-direction: column; gap: 3px; }
+.sidebar__group.is-open > .sidebar__sub { display: flex; }
+.sidebar__sublink { padding: 7px 12px; font-size: 12px; font-weight: 600; }
+.sidebar__sublink .sidebar__icon { width: 15px; height: 15px; }
+@media (min-width: 901px) {
+  body.sidebar-collapsed .sidebar__caret { display: none; }
+  body.sidebar-collapsed .sidebar__sub { padding-left: 0; }
+  body.sidebar-collapsed .sidebar__sublink { padding: 8px 0; }
+}

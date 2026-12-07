@@ -9,14 +9,14 @@ class DatabaseSeeder extends Seeder
 {
     /**
      * Akun admin bawaan aplikasi RakKu.
-     * Login: admin@gmail.test (atau username "Admin") / admin123
-     * Kata sandi bisa diganti di menu Pengaturan > Keamanan.
+     * Login: username "admin" / admin123
+     * Username, email, dan kata sandi bisa diganti di menu Pengaturan > Keamanan.
      */
     public function run(): void
     {
         User::query()->firstOrCreate(
-            ['email' => 'admin@gmail.test'],
-            ['name' => 'Admin', 'password' => 'admin123'],
+            ['username' => 'admin'],
+            ['name' => 'Admin', 'email' => 'admin@gmail.test', 'password' => 'admin123'],
         );
     }
 }

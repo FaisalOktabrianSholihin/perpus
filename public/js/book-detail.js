@@ -34,20 +34,21 @@
     const b = RakKuData.allBooks().find(x => norm(x.t) === norm(title)) || (typeof ref === 'object' ? ref : null);
     if (!b) return;
     const det = RakKuData.getBook(b.t) || {};
-    const loan = b.s === 'Dipinjam' ? RakKuData.loans().find(l => norm(l.judul) === norm(b.t)) : null;
+    const loanList = RakKuData.loans().filter(l => norm(l.judul) === norm(b.t));
 
     const len = String(b.t).length;
     const cover = b.img ? `<img src="${esc(b.img)}" alt="Sampul ${esc(b.t)}">` : esc(b.t);
     const coverCls = 'bd-cover' + (len > 40 ? ' is-vlong' : len > 22 ? ' is-long' : '');
 
     let loanBox = '';
-    if (loan) {
+    loanList.slice(0, 4).forEach(loan => {                    // satu judul bisa dipinjam beberapa orang sekaligus
       const late = Math.max(0, Math.floor((RakKuData.today - dateOf(loan.tenggat)) / DAY));
-      loanBox = `<div class="bd-loan"><b><i class="fa-solid fa-hand-holding"></i>Sedang dipinjam</b><dl class="bd-grid">
+      loanBox += `<div class="bd-loan"><b><i class="fa-solid fa-hand-holding"></i>Sedang dipinjam${loan.qty > 1 ? ` (${loan.qty} buku)` : ''}</b><dl class="bd-grid">
         ${item('Peminjam', val(loan.peminjam))}${item('Kelas', val(loan.kelas))}
         ${item('Tanggal pinjam', fmtDate(loan.pinjam))}${item('Tenggat waktu', fmtDate(loan.tenggat) + (late ? ` (terlambat ${late} hari)` : ''), late ? 'bd-late' : '')}
       </dl></div>`;
-    }
+    });
+    if (loanList.length > 4) loanBox += `<p class="bd-note"><b>Dan ${loanList.length - 4} peminjaman lainnya</b>Lihat selengkapnya di halaman Peminjaman.</p>`;
 
     const d = ensure();
     d.innerHTML = `
@@ -60,6 +61,7 @@
           <div class="bd-badges">
             <span class="bd-badge kat">${esc(b.c)}</span>
             <span class="bd-badge ${esc(b.s)}">${esc(STATUS[b.s] || b.s)}</span>
+            ${b.out > 0 && b.stok > 0 ? `<span class="bd-badge Dipinjam">${b.out} dipinjam</span>` : ''}
             ${b.fav ? '<span class="bd-badge fav"><i class="fa-solid fa-star"></i>Favorit</span>' : ''}
           </div>
         </div>
@@ -68,6 +70,7 @@
         <dl class="bd-grid">
           ${item('Penerbit', val(det.penerbit))}${item('Tahun terbit', val(det.tahun))}
           ${item('ISBN', val(det.isbn))}${item('Jumlah halaman', val(det.halaman))}
+          ${item('Stok', `${b.stok} dari ${b.qty} buku tersedia`)}
           ${item('Ditambahkan', fmtDate(det.ditambahkan || b.added))}
         </dl>
         ${loanBox}

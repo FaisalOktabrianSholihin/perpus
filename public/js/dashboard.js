@@ -44,12 +44,14 @@ const fmtTgl = iso => { const [y, m, d] = iso.split('-').map(Number); return new
 const peminjam = new Set(loans.map(l => D.norm(l.peminjam)).filter(Boolean)).size;
 const telat = loans.filter(l => l.tenggat < todayISO).length;
 const baru = D.added().length;
-const tersedia = books.filter(b => b.s === 'Tersedia').length;
+const st = D.stats();                                              // dalam eksemplar: total = tersedia + dipinjam
+const tersedia = st.tersedia;
+const dipinjamQty = loans.reduce((n, l) => n + (l.qty || 1), 0);
 const stats = [
-  {cls:'s-green',  ico:'📗', n:books.length,  l:'Total Buku',      d: baru ? `+${baru} baru` : `${new Set(books.map(b => b.c)).size} kategori`, href:'koleksi'},
+  {cls:'s-green',  ico:'📗', n:st.total,      l:'Total Buku',      d: baru ? `+${baru} judul baru` : `${st.judul} judul`, href:'koleksi'},
   {cls:'s-blue',   ico:'👥', n:peminjam,      l:'Teman Peminjam',  d:'aktif', href:'peminjaman'},
-  {cls:'s-orange', ico:'🕒', n:loans.length,  l:'Sedang Dipinjam', d: telat ? `${telat} terlambat` : 'tepat waktu', href:'peminjaman'},
-  {cls:'s-purple', ico:'✔', n:tersedia,       l:'Buku Tersedia',   d: (books.length ? Math.round(tersedia / books.length * 100) : 0) + '%', href:'koleksi?status=Tersedia'}
+  {cls:'s-orange', ico:'🕒', n:dipinjamQty,   l:'Sedang Dipinjam', d: telat ? `${telat} terlambat` : 'tepat waktu', href:'peminjaman'},
+  {cls:'s-purple', ico:'✔', n:tersedia,       l:'Buku Tersedia',   d: (st.total ? Math.round(tersedia / st.total * 100) : 0) + '%', href:'koleksi?status=Tersedia'}
 ];
 $('#stats').innerHTML = stats.map(s => `
   <a class="stat ${s.cls}" href="${s.href}" title="Buka ${s.l}">
@@ -121,13 +123,13 @@ const PAL = [
   {f:'#2cb8f0',t:'#7bd6f8',s:'#1b8bbd'}, {f:'#9b5de5',t:'#bf94f0',s:'#7339b5'}
 ];
 const count = {};
-books.forEach(b => { const k = b.c || 'Lainnya'; count[k] = (count[k] || 0) + 1; });
+books.forEach(b => { const k = b.c || 'Lainnya'; count[k] = (count[k] || 0) + b.qty; });   // komposisi dihitung per eksemplar
 let rows = Object.entries(count).sort((a, b) => b[1] - a[1]).map(([n, c]) => ({n, c, k:n}));
 if (rows.length > 5) {                                          // 4 terbesar + sisanya digabung
   const rest = rows.slice(4).reduce((s, r) => s + r.c, 0);
   rows = [...rows.slice(0, 4), {n:'Lainnya', c:rest, k:''}];
 }
-const cats = rows.map((r, i) => ({...r, p: books.length ? Math.round(r.c / books.length * 100) : 0, ...PAL[i % PAL.length]}));
+const cats = rows.map((r, i) => ({...r, p: st.total ? Math.round(r.c / st.total * 100) : 0, ...PAL[i % PAL.length]}));
 $('#bars').innerHTML = cats.length ? cats.map(c => `
   <div class="bar" data-k="${esc(c.k)}" tabindex="0" role="link" title="${esc(c.n)}: ${c.c} buku" style="cursor:pointer"><b>${c.p}%</b>
     <div class="cube" style="height:0;--front:linear-gradient(90deg,${c.f},${c.t});--top:${c.t};--side:${c.s}" data-h="${c.p * 2.4}"></div>
@@ -180,7 +182,7 @@ $('#next').onclick = () => $('#books').scrollBy({left:240, behavior:'smooth'});
 
 /* ===== Aktivitas terbaru: dipinjam, dikembalikan, buku baru ===== */
 const events = [];
-loans.forEach(l => events.push({d:l.pinjam, tag:'Dipinjam', c:'t-pinjam', h:D.hueFrom(l.judul), txt:`Buku "${esc(l.judul)}" dipinjam oleh <b>${esc(l.peminjam || '-')}</b>`}));
+loans.forEach(l => events.push({d:l.pinjam, tag:'Dipinjam', c:'t-pinjam', h:D.hueFrom(l.judul), txt:`Buku "${esc(l.judul)}"${l.qty > 1 ? ` (${l.qty} buku)` : ''} dipinjam oleh <b>${esc(l.peminjam || '-')}</b>`}));
 riwayat.filter(r => r.kembali && r.kembali <= todayISO)
   .forEach(r => events.push({d:r.kembali, tag:'Dikembalikan', c:'t-kembali', h:D.hueFrom(r.judul), txt:`Buku "${esc(r.judul)}" dikembalikan`}));
 D.added().forEach(b => events.push({d:(b.ditambahkan || todayISO).slice(0, 10), tag:'Baru', c:'t-baru', h:D.hueFrom(b.judul), txt:`Buku baru ditambahkan: "${esc(b.judul)}"`}));

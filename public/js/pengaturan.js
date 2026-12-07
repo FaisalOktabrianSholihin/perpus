@@ -129,15 +129,24 @@
     r.readAsDataURL(f);
   });
 
-  /* ---------- Nama pengguna (tampil di topbar semua halaman, disimpan di browser) ---------- */
-  const USER_KEY = 'rakku:username';
+  /* ---------- Username (disimpan ke tabel users di server: PUT /api/username) ----------
+     Dipakai untuk login dan tampil di topbar semua halaman. */
+  const apiCall = async (method, url, body) => {
+    let res, data = {};
+    try {
+      res = await fetch(url, {
+        method, credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' },
+        body: JSON.stringify(body),
+      });
+      data = await res.json().catch(() => ({}));
+    } catch (e) { res = null; }
+    return { res, data };
+  };
   const userIn = $('psUser');
-  const userDefault = () => { const el = $('topbar') || document.querySelector('.topbar__name'); return (el && (el.dataset.user || el.textContent.trim())) || 'Pengguna'; };
-  const userLoad = () => { try { return (localStorage.getItem(USER_KEY) || '').trim(); } catch (e) { return ''; } };
-  let userSaved = userLoad() || userDefault();
   function userErr(msg) { $('psUserF').classList.toggle('is-invalid', !!msg); $('psUserE').textContent = msg || ''; }
   function userCount() { const c = document.querySelector('[data-count="psUser"]'); if (c) c.textContent = `${userIn.value.length}/${userIn.maxLength}`; }
-  function userFill() { userIn.value = userSaved; userErr(''); userCount(); }
+  function userFill() { userIn.value = userIn.dataset.current; userErr(''); userCount(); }
   function userTopbar(name) {   // perbarui nama & inisial di topbar tanpa memuat ulang
     const n = document.querySelector('.topbar__name'), a = document.querySelector('.topbar__avatar');
     if (n) n.textContent = name;
@@ -145,16 +154,20 @@
   }
   userIn.addEventListener('input', () => { userErr(''); userCount(); });
   $('psUserReset').addEventListener('click', () => { userFill(); toast('Perubahan dibatalkan'); });
-  $('psUserSave').addEventListener('click', () => {
-    const v = userIn.value.trim().replace(/\s+/g, ' ');
-    if (!v) { userErr('Nama pengguna tidak boleh kosong.'); return userIn.focus(); }
+  $('psUserSave').addEventListener('click', async () => {
+    const v = userIn.value.trim();
+    if (!v) { userErr('Username tidak boleh kosong.'); return userIn.focus(); }
     if (v.length < 3) { userErr('Minimal 3 karakter.'); return userIn.focus(); }
-    try { localStorage.setItem(USER_KEY, v); }
-    catch (e) { return toast('Nama pengguna tidak bisa disimpan di browser'); }
-    userSaved = v; userFill(); userTopbar(v);
-    toast('Nama pengguna diganti menjadi ' + v);
+    if (!/^[A-Za-z0-9._-]+$/.test(v)) { userErr('Hanya huruf, angka, titik, garis bawah (_), dan strip (-). Tanpa spasi.'); return userIn.focus(); }
+    const btn = $('psUserSave'); btn.disabled = true;
+    const { res, data } = await apiCall('PUT', '/api/username', { username: v });
+    btn.disabled = false;
+    if (!res) return toast('Tidak dapat terhubung ke server');
+    if (!res.ok) { userErr((data.errors && data.errors.username && data.errors.username[0]) || data.message || 'Username gagal diperbarui.'); return userIn.focus(); }
+    userIn.dataset.current = data.username; userFill(); userTopbar(data.username);
+    toast('Username diganti menjadi ' + data.username);
   });
-  window.addEventListener('load', userFill);   // setelah topbar dirender, isi ulang dengan nama terbaru
+  userCount();
 
   /* Ganti email (disimpan ke tabel users di server: PUT /api/email) */
   const emailIn = $('psEmail');
@@ -228,6 +241,46 @@
     }
     ['Lama', 'Baru', 'Konf'].forEach(k => { $('psPw' + k).value = ''; });
     toast('Kata sandi berhasil diperbarui');
+  });
+
+  /* ---------- Kode pemulihan (POST /api/recovery-codes) ---------- */
+  let rcCodes = [];
+  function rcText() {
+    const tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    return `RakKu - Kode Pemulihan\nUsername: ${userIn.dataset.current}\nDibuat: ${tgl}\n\n` +
+      rcCodes.map((c, i) => `${i + 1}. ${c}`).join('\n') +
+      '\n\nTiap kode hanya bisa dipakai satu kali. Simpan di tempat aman.\n';
+  }
+  $('psRcPw').addEventListener('input', () => { $('psRcPwF').classList.remove('is-invalid'); $('psRcPwE').textContent = ''; });
+  $('psRcBtn').addEventListener('click', async () => {
+    const pw = $('psRcPw').value;
+    if (!pw) { $('psRcPwF').classList.add('is-invalid'); $('psRcPwE').textContent = 'Masukkan kata sandi Anda.'; return $('psRcPw').focus(); }
+    const btn = $('psRcBtn'); btn.disabled = true;
+    const { res, data } = await apiCall('POST', '/api/recovery-codes', { current_password: pw });
+    btn.disabled = false;
+    if (!res) return toast('Tidak dapat terhubung ke server');
+    if (!res.ok) {
+      $('psRcPwF').classList.add('is-invalid');
+      $('psRcPwE').textContent = res.status === 429 ? 'Terlalu banyak percobaan. Coba lagi sebentar lagi.' : ((data.errors && data.errors.current_password && data.errors.current_password[0]) || data.message || 'Kode gagal dibuat.');
+      return;
+    }
+    rcCodes = data.codes || [];
+    $('psRcGrid').innerHTML = rcCodes.map(c => `<li><code>${c}</code></li>`).join('');
+    $('psRcBox').hidden = false;
+    $('psRcPw').value = '';
+    const st = $('psRcStatus'); st.textContent = `${rcCodes.length} dari ${rcCodes.length} kode pemulihan masih berlaku.`; st.className = 'ps-rc-status ok';
+    $('psRcBtn').lastChild.textContent = 'Buat Ulang Kode Pemulihan';
+    toast('Kode pemulihan dibuat. Simpan sekarang!');
+  });
+  $('psRcCopy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(rcText()); toast('Kode disalin ke clipboard'); }
+    catch (e) { toast('Tidak bisa menyalin. Salin manual dari daftar kode.'); }
+  });
+  $('psRcSave').addEventListener('click', () => {
+    const url = URL.createObjectURL(new Blob([rcText()], { type: 'text/plain;charset=utf-8' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: 'kode-pemulihan-rakku.txt' });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
   /* ---------- Denda: nominal per hari (dipakai halaman Peminjaman & Riwayat lewat RakKuData) ---------- */

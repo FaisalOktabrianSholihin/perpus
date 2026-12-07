@@ -112,30 +112,51 @@
         <div class="pm-mb-body">
           <div class="pm-mb-field" id="pmAddJudulF">
             <label for="pmAddJudul">Judul buku <em>*</em></label>
-            <input id="pmAddJudul" type="text" maxlength="80" autocomplete="off" placeholder="Contoh: Atomic Habits">
+            <input id="pmAddJudul" type="text" maxlength="120" autocomplete="off" list="pmBukuList" placeholder="Ketik untuk mencari buku di koleksi">
+            <datalist id="pmBukuList"></datalist>
+            <small class="pm-mb-hint" id="pmAddStok"></small>
             <small class="pm-mb-err" id="pmAddJudulE"></small>
           </div>
 
-          <div class="pm-mb-field">
-            <label for="pmAddPenulis">Penulis</label>
-            <input id="pmAddPenulis" type="text" maxlength="60" autocomplete="off" placeholder="Contoh: James Clear">
+          <div class="pm-mb-row">
+            <div class="pm-mb-field">
+              <label for="pmAddPenulis">Penulis</label>
+              <input id="pmAddPenulis" type="text" readonly tabindex="-1" placeholder="Terisi otomatis">
+            </div>
+            <div class="pm-mb-field" id="pmAddQtyF">
+              <label for="pmAddQty">Jumlah buku <em>*</em></label>
+              <input id="pmAddQty" type="number" min="1" step="1" value="1" inputmode="numeric">
+              <small class="pm-mb-err" id="pmAddQtyE"></small>
+            </div>
           </div>
 
-          <div class="pm-mb-row">
-            <div class="pm-mb-field" id="pmAddNamaF">
-              <label for="pmAddNama">Nama peminjam <em>*</em></label>
-              <input id="pmAddNama" type="text" maxlength="50" autocomplete="off" placeholder="Contoh: Aunida">
-              <small class="pm-mb-err" id="pmAddNamaE"></small>
-            </div>
+          <div class="pm-mb-field">
+            <label for="pmAddTipe">Peminjam <em>*</em></label>
+            <select id="pmAddTipe">
+              <option value="siswa">Siswa</option>
+              <option value="anggota">Guru / Anggota</option>
+            </select>
+          </div>
+
+          <div class="pm-mb-row" id="pmAddSiswaBox">
             <div class="pm-mb-field" id="pmAddKelasF">
               <label for="pmAddKelas">Kelas <em>*</em></label>
-              <input id="pmAddKelas" type="text" maxlength="40" autocomplete="off" list="pmKelasList" placeholder="Pilih / ketik kelas">
-              <datalist id="pmKelasList">
-                <option value="X IPA 1"><option value="X IPS 1"><option value="XI IPA 1"><option value="XI IPS 1"><option value="XII IPA 1"><option value="XII IPS 1">
-              </datalist>
+              <select id="pmAddKelas"></select>
               <small class="pm-mb-err" id="pmAddKelasE"></small>
             </div>
+            <div class="pm-mb-field" id="pmAddNamaF">
+              <label for="pmAddNama">Nama siswa <em>*</em></label>
+              <select id="pmAddNama" disabled></select>
+              <small class="pm-mb-err" id="pmAddNamaE"></small>
+            </div>
           </div>
+
+          <div class="pm-mb-field" id="pmAddAnggotaF" hidden>
+            <label for="pmAddAnggota">Nama guru / anggota <em>*</em></label>
+            <select id="pmAddAnggota"></select>
+            <small class="pm-mb-err" id="pmAddAnggotaE"></small>
+          </div>
+          <small class="pm-mb-hint" id="pmAddMasterHint"></small>
 
           <div class="pm-mb-row">
             <div class="pm-mb-field" id="pmAddPinjamF">

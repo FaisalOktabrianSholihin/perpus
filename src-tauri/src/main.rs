@@ -178,6 +178,15 @@ fn boot(app: &AppHandle) -> Result<Option<Child>, String> {
     // Migrasi setiap start (aman diulang) agar update aplikasi otomatis memperbarui tabel.
     artisan(&p, &key, &["migrate", "--force"])?;
 
+    // Reset kata sandi darurat (kode pemulihan hilang): buat file reset-password.txt di folder data,
+    // baris 1 = username, baris 2 = kata sandi baru (min. 8 karakter). Dipakai sekali lalu dihapus.
+    let reset = p.data.join("reset-password.txt");
+    if reset.exists() {
+        let arg = format!("--file={}", reset.to_string_lossy());
+        let _ = artisan(&p, &key, &["rakku:reset-password", arg.as_str()]);
+        let _ = fs::remove_file(&reset);   // pastikan kata sandi tidak tertinggal di disk
+    }
+
     // Akun bawaan (Admin) HANYA dibuat sekali, supaya tidak muncul lagi
     // setelah email/nama admin diganti di Pengaturan.
     let marker = p.data.join(".seeded");

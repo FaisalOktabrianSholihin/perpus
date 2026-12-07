@@ -31,7 +31,7 @@ function setError(input, errId, msg) {
 form.addEventListener('submit', async e => {
   e.preventDefault();
   const u = user.value.trim(), p = pass.value;
-  setError(user, 'userErr', u ? '' : 'Email atau username wajib diisi.');
+  setError(user, 'userErr', u ? '' : 'Username wajib diisi.');
   setError(pass, 'passErr', p ? (p.length < 6 ? 'Kata sandi minimal 6 karakter.' : '') : 'Kata sandi wajib diisi.');
   if (!u || p.length < 6) return;
 
@@ -40,7 +40,7 @@ form.addEventListener('submit', async e => {
   const label = btn.firstChild.textContent;
   btn.disabled = true; btn.firstChild.textContent = 'Memproses... ';
 
-  /* Cek email/username & kata sandi ke server: salah -> tampilkan pesan, benar -> lanjut ke dashboard */
+  /* Cek username & kata sandi ke server: salah -> tampilkan pesan, benar -> lanjut ke dashboard */
   let res, data = {};
   try {
     res = await fetch('/login', {
@@ -59,7 +59,7 @@ form.addEventListener('submit', async e => {
     const msg = !res ? 'Tidak dapat terhubung ke server.'
       : res.status === 419 ? 'Sesi kedaluwarsa, muat ulang halaman lalu coba lagi.'
       : res.status === 429 ? 'Terlalu banyak percobaan. Coba lagi sebentar lagi.'
-      : (data.message || 'Email/username atau kata sandi salah.');
+      : (data.message || 'Username atau kata sandi salah.');
     setError(pass, 'passErr', msg);
     user.closest('.field').classList.add('invalid');
     pass.focus();
@@ -71,6 +71,62 @@ form.addEventListener('submit', async e => {
   } catch (_) {}
 
   location.href = data.redirect || 'dashboard';
+});
+
+/* ===== Lupa kata sandi: reset dengan kode pemulihan ===== */
+const forgotForm = document.getElementById('forgotForm');
+const cardTitle = document.getElementById('cardTitle'), cardSub = document.getElementById('cardSub');
+const fUser = document.getElementById('fUser'), fCode = document.getElementById('fCode');
+const fPass = document.getElementById('fPass'), fPass2 = document.getElementById('fPass2');
+
+function showForgot(on) {
+  form.hidden = on; forgotForm.hidden = !on;
+  cardTitle.textContent = on ? 'Lupa Kata Sandi?' : 'Selamat Datang Kembali!';
+  cardSub.textContent = on ? 'Masukkan username dan salah satu kode pemulihan Anda untuk membuat kata sandi baru.' : 'Masuk untuk melanjutkan ke perpustakaan Anda.';
+  if (on) { fUser.value = user.value.trim(); (fUser.value ? fCode : fUser).focus(); } else user.focus();
+}
+document.getElementById('forgotLink').addEventListener('click', e => { e.preventDefault(); showForgot(true); });
+document.getElementById('backLogin').addEventListener('click', e => { e.preventDefault(); showForgot(false); });
+[[fUser, 'fUserErr'], [fCode, 'fCodeErr'], [fPass, 'fPassErr'], [fPass2, 'fPass2Err']].forEach(([el, id]) =>
+  el.addEventListener('input', () => setError(el, id, '')));
+
+forgotForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  const u = fUser.value.trim(), c = fCode.value.trim(), p = fPass.value, p2 = fPass2.value;
+  setError(fUser, 'fUserErr', u ? '' : 'Username wajib diisi.');
+  setError(fCode, 'fCodeErr', c ? '' : 'Kode pemulihan wajib diisi.');
+  setError(fPass, 'fPassErr', p.length >= 8 ? '' : 'Kata sandi baru minimal 8 karakter.');
+  setError(fPass2, 'fPass2Err', p2 === p ? '' : 'Konfirmasi tidak sama dengan kata sandi baru.');
+  if (!u || !c || p.length < 8 || p2 !== p) return;
+
+  const btn = forgotForm.querySelector('.btn-primary'), label = btn.firstChild.textContent;
+  btn.disabled = true; btn.firstChild.textContent = 'Memproses... ';
+  let res, data = {};
+  try {
+    res = await fetch('/lupa-sandi', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': CSRF },
+      body: JSON.stringify({ username: u, code: c, password: p })
+    });
+    data = await res.json().catch(() => ({}));
+  } catch (_) { res = null; }
+  btn.disabled = false; btn.firstChild.textContent = label;
+
+  if (!res || !res.ok) {
+    const err = (data.errors && (data.errors.password || data.errors.code || data.errors.username)) || null;
+    setError(fCode, 'fCodeErr', !res ? 'Tidak dapat terhubung ke server.'
+      : res.status === 419 ? 'Sesi kedaluwarsa, muat ulang halaman lalu coba lagi.'
+      : res.status === 429 ? 'Terlalu banyak percobaan. Coba lagi sebentar lagi.'
+      : (err ? err[0] : (data.message || 'Username atau kode pemulihan tidak valid.')));
+    return;
+  }
+  // Berhasil: kembali ke form masuk dengan username terisi
+  user.value = u; pass.value = ''; fCode.value = ''; fPass.value = ''; fPass2.value = '';
+  showForgot(false);
+  setError(pass, 'passErr', '');
+  const ok = document.getElementById('passErr'); ok.textContent = data.message || 'Kata sandi berhasil diubah.'; ok.classList.add('ok');
+  pass.addEventListener('input', () => ok.classList.remove('ok'), { once: true });
+  pass.focus();
 });
 
 /* ===== Partikel melayang ===== */

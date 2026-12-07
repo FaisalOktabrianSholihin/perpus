@@ -19,7 +19,7 @@
   const hariTerlambat = r => Math.max(0, Math.floor((toDate(r.kembali) - tenggat(r)) / DAY));
   // ok = dikembalikan tepat waktu, oklate = dikembalikan (terlambat)
   const status = r => hariTerlambat(r) > 0 ? 'oklate' : 'ok';
-  const denda = r => hariTerlambat(r) * DENDA_PER_HARI;
+  const denda = r => hariTerlambat(r) * DENDA_PER_HARI * (r.qty || 1);
 
   const LABEL = {
     ok:     '<svg class="i"><use href="#r-check"/></svg>Dikembalikan',
@@ -55,7 +55,7 @@
       const st = status(r), d = denda(r);
       return `<tr>
         <td class="no">${start + i + 1}</td>
-        <td><div class="rw-book">${cover(r)}<strong>${esc(r.judul)}</strong></div></td>
+        <td><div class="rw-book">${cover(r)}<strong>${esc(r.judul)}${r.qty > 1 ? ` <small style="font-weight:700;color:#0f6b43">× ${r.qty}</small>` : ''}</strong></div></td>
         <td class="pen">${esc(r.penulis)}</td>
         <td>${fmtTgl(toDate(r.pinjam))}</td>
         <td>${fmtTgl(toDate(r.kembali))}</td>
