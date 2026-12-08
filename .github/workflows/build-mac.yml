@@ -50,6 +50,9 @@ jobs:
 
       - name: Buat PHP statis (static-php-cli)
         if: steps.phpcache.outputs.cache-hit != 'true'
+        env:
+          # Token bawaan GitHub agar unduhan sumber tidak kena batas 403 (rate limit)
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p "$RUNNER_TEMP/spc" && cd "$RUNNER_TEMP/spc"
           curl -fsSL -o spc "https://dl.static-php.dev/static-php-cli/spc-bin/nightly/${{ matrix.spc }}"
