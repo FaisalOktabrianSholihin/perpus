@@ -1,8 +1,10 @@
 # Resep untuk membuat PHP statis macOS dengan static-php-cli (spc).
 # Jalankan:  ./spc craft      (di folder yang berisi file ini)
+#
+# CATATAN: opsi "prefer-pre-built" sengaja TIDAK dipakai. Pustaka jadi (SQLite) dari server static-php
+# gagal pemeriksaan "SQLITE_ENABLE_COLUMN_METADATA" pada spc versi terbaru, jadi semua pustaka
+# dikompilasi dari sumber (lebih lama, tapi benar).
 php-version: 8.4
 extensions: "bcmath,ctype,curl,dom,fileinfo,filter,iconv,mbstring,openssl,pdo,pdo_sqlite,phar,posix,session,simplexml,sqlite3,tokenizer,xml,xmlreader,xmlwriter,zlib"
 sapi:
   - cli
-download-options:
-  prefer-pre-built: true
