@@ -1,0 +1,8 @@
+# Resep untuk membuat PHP statis macOS dengan static-php-cli (spc).
+# Jalankan:  ./spc craft      (di folder yang berisi file ini)
+php-version: 8.4
+extensions: "bcmath,ctype,curl,dom,fileinfo,filter,iconv,mbstring,openssl,pdo,pdo_sqlite,phar,posix,session,simplexml,sqlite3,tokenizer,xml,xmlreader,xmlwriter,zlib"
+sapi:
+  - cli
+download-options:
+  prefer-pre-built: true

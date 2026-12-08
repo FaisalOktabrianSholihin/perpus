@@ -27,6 +27,9 @@
 /src-tauri/php-x64
 /src-tauri/php-x86
 /src-tauri/gen
+/src-tauri/binaries
+/src-tauri/php-mac
+/database/*.sqlite
 _ide_helper.php
 Homestead.json
 Homestead.yaml

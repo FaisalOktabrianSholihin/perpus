@@ -4,10 +4,12 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "desktop:prepare": "powershell -NoProfile -ExecutionPolicy Bypass -File desktop/prepare.ps1",
+        "desktop:prepare": "node desktop/prepare.mjs",
         "desktop:dev": "tauri dev",
         "desktop:build:x64": "powershell -NoProfile -Command \"$env:RAKKU_ARCH='x64'; npx tauri build --target x86_64-pc-windows-msvc\"",
         "desktop:build:x86": "powershell -NoProfile -Command \"$env:RAKKU_ARCH='x86'; npx tauri build --target i686-pc-windows-msvc\"",
+        "desktop:build:mac": "tauri build",
+        "desktop:build:mac-intel": "tauri build --target x86_64-apple-darwin",
         "tauri": "tauri",
         "dev": "vite"
     },

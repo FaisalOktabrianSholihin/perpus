@@ -4,7 +4,7 @@
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use std::thread;
@@ -20,9 +20,11 @@ const PORT: u16 = 38421;
 struct PhpServer(Mutex<Option<Child>>);
 
 struct Paths {
-    php: PathBuf,     // <install>/php  (php.exe, ext/, php.ini)
-    laravel: PathBuf, // <install>/laravel (kode Laravel)
-    data: PathBuf,    // %APPDATA%/com.rakku.app (database, storage, key)
+    php_bin: PathBuf,         // Windows: <install>/php/php.exe | macOS: <App>/Contents/MacOS/php (sidecar, PHP statis)
+    php_ini: PathBuf,         // file php.ini
+    ext_dir: Option<PathBuf>, // folder ext/ (hanya Windows; PHP statis macOS sudah membawa semua ekstensi)
+    laravel: PathBuf,         // <resources>/laravel (kode Laravel)
+    data: PathBuf,            // Windows: %APPDATA%/com.rakku.app | macOS: ~/Library/Application Support/com.rakku.app
 }
 
 /// Windows kadang memberi path berawalan \\?\ yang tidak disukai PHP.
@@ -41,15 +43,14 @@ fn js_escape(s: &str) -> String {
         .replace('\n', "\\n")
 }
 
-/// Perintah php.exe lengkap dengan environment Laravel (tanpa file .env).
+/// Perintah PHP lengkap dengan environment Laravel (tanpa file .env).
 fn php_cmd(p: &Paths, key: &str) -> Command {
-    let mut c = Command::new(p.php.join("php.exe"));
-    c.current_dir(&p.laravel)
-        .arg("-c")
-        .arg(&p.php)
-        .arg("-d")
-        .arg(format!("extension_dir={}", p.php.join("ext").display()))
-        .env("APP_NAME", "RakKu")
+    let mut c = Command::new(&p.php_bin);
+    c.current_dir(&p.laravel).arg("-c").arg(&p.php_ini);
+    if let Some(ext) = &p.ext_dir {
+        c.arg("-d").arg(format!("extension_dir={}", ext.display()));
+    }
+    c.env("APP_NAME", "RakKu")
         .env("APP_ENV", "production")
         .env("APP_DEBUG", "false")
         .env("APP_KEY", key)
@@ -139,14 +140,41 @@ fn server_up() -> bool {
 fn boot(app: &AppHandle) -> Result<Option<Child>, String> {
     let res = strip_verbatim(app.path().resource_dir().map_err(|e| e.to_string())?);
     let data = strip_verbatim(app.path().app_data_dir().map_err(|e| e.to_string())?);
+    // Windows: PHP portable dibundel sebagai resource. macOS: PHP statis dibundel sebagai sidecar
+    // (ditandatangani Tauri bersama aplikasi) dan ada di sebelah file eksekusi aplikasi.
+    #[cfg(windows)]
+    let (php_bin, php_ini, ext_dir) = {
+        let d = res.join("php");
+        (d.join("php.exe"), d.join("php.ini"), Some(d.join("ext")))
+    };
+    #[cfg(not(windows))]
+    let (php_bin, php_ini, ext_dir) = {
+        let exe = std::env::current_exe().map_err(|e| format!("Gagal membaca lokasi aplikasi: {e}"))?;
+        let dir = exe.parent().map(|d| d.to_path_buf()).unwrap_or_default();
+        (dir.join("php"), res.join("laravel").join("php.ini"), None::<PathBuf>)
+    };
     let p = Paths {
-        php: res.join("php"),
+        php_bin,
+        php_ini,
+        ext_dir,
         laravel: res.join("laravel"),
         data,
     };
 
-    if !p.php.join("php.exe").exists() {
-        return Err(format!("php.exe tidak ditemukan di {}", p.php.display()));
+    if !p.php_bin.exists() {
+        return Err(format!("PHP tidak ditemukan di {}", p.php_bin.display()));
+    }
+    #[cfg(unix)]
+    {
+        // pastikan file PHP bisa dieksekusi
+        use std::os::unix::fs::PermissionsExt;
+        if let Ok(m) = fs::metadata(&p.php_bin) {
+            let mut perm = m.permissions();
+            if perm.mode() & 0o111 == 0 {
+                perm.set_mode(0o755);
+                let _ = fs::set_permissions(&p.php_bin, perm);
+            }
+        }
     }
     if !p.laravel.join("artisan").exists() {
         return Err(format!("File aplikasi tidak ditemukan di {}", p.laravel.display()));
@@ -229,6 +257,31 @@ fn boot(app: &AppHandle) -> Result<Option<Child>, String> {
     }
 }
 
+/// Nama file unduhan yang belum dipakai: laporan.xlsx, laporan (1).xlsx, ...
+#[cfg(target_os = "macos")]
+fn unique_path(dir: &Path, name: &std::ffi::OsStr) -> PathBuf {
+    let first = dir.join(name);
+    if !first.exists() {
+        return first;
+    }
+    let p = Path::new(name);
+    let stem = p
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "unduhan".to_string());
+    let ext = p
+        .extension()
+        .map(|e| format!(".{}", e.to_string_lossy()))
+        .unwrap_or_default();
+    for i in 1..1000 {
+        let c = dir.join(format!("{stem} ({i}){ext}"));
+        if !c.exists() {
+            return c;
+        }
+    }
+    first
+}
+
 fn main() {
     tauri::Builder::default()
         // Plugin ini harus yang pertama. Buka aplikasi kedua kali = fokus ke jendela yang ada.
@@ -240,6 +293,32 @@ fn main() {
         }))
         .manage(PhpServer(Mutex::new(None)))
         .setup(|app| {
+            // macOS: jendela dibuat lewat kode (config macOS mengosongkan daftar jendela) agar unduhan file
+            // (Excel/PDF dari Laporan & Template) disimpan ke folder Downloads. WKWebView tidak menyimpannya sendiri.
+            #[cfg(target_os = "macos")]
+            {
+                use tauri::{WebviewUrl, WebviewWindowBuilder};
+                let dl_dir = app.path().download_dir().ok();
+                WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                    .title("RakKu - Perpustakaan Pribadi")
+                    .inner_size(1280.0, 800.0)
+                    .min_inner_size(1024.0, 640.0)
+                    .center()
+                    .on_download(move |_webview, event| {
+                        if let tauri::webview::DownloadEvent::Requested { destination, .. } = event {
+                            if let Some(dir) = &dl_dir {
+                                let name = destination
+                                    .file_name()
+                                    .map(|n| n.to_os_string())
+                                    .unwrap_or_else(|| "rakku-unduhan".into());
+                                *destination = unique_path(dir, &name);
+                            }
+                        }
+                        true
+                    })
+                    .build()?;
+            }
+
             let handle = app.handle().clone();
             thread::spawn(move || {
                 // beri waktu halaman pemuatan (desktop-ui) tampil dulu

@@ -1,0 +1,83 @@
+name: Build macOS
+
+# Dijalankan manual: tab Actions > "Build macOS" > Run workflow
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: macOS ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: aarch64          # Mac Apple Silicon (M1/M2/M3/M4)
+            runner: macos-15
+            spc: spc-macos-aarch64
+          - arch: x86_64           # Mac Intel
+            runner: macos-15-intel
+            spc: spc-macos-x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.arch }}-apple-darwin
+
+      - name: PHP + Composer (hanya untuk proses build)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer
+
+      # PHP statis yang dibundel ke aplikasi. Hasilnya disimpan di cache supaya build berikutnya cepat.
+      - name: Cache PHP statis
+        id: phpcache
+        uses: actions/cache@v4
+        with:
+          path: src-tauri/php-mac/${{ matrix.arch }}/php
+          key: static-php-8.4-${{ matrix.arch }}-${{ hashFiles('desktop/craft.yml') }}
+
+      - name: Buat PHP statis (static-php-cli)
+        if: steps.phpcache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/spc" && cd "$RUNNER_TEMP/spc"
+          curl -fsSL -o spc "https://dl.static-php.dev/static-php-cli/spc-bin/nightly/${{ matrix.spc }}"
+          chmod +x spc
+          cp "$GITHUB_WORKSPACE/desktop/craft.yml" .
+          ./spc doctor --auto-fix
+          ./spc craft
+          mkdir -p "$GITHUB_WORKSPACE/src-tauri/php-mac/${{ matrix.arch }}"
+          cp buildroot/bin/php "$GITHUB_WORKSPACE/src-tauri/php-mac/${{ matrix.arch }}/php"
+
+      - name: Periksa PHP statis
+        run: |
+          chmod +x "src-tauri/php-mac/${{ matrix.arch }}/php"
+          "src-tauri/php-mac/${{ matrix.arch }}/php" -v
+          "src-tauri/php-mac/${{ matrix.arch }}/php" -m | grep -i -E "pdo_sqlite|sqlite3|mbstring|openssl|curl|fileinfo|tokenizer|dom|xml"
+
+      - name: Pasang dependensi npm
+        run: npm install
+
+      - name: Buat ikon aplikasi
+        run: npx tauri icon public/assets/logo.png
+
+      - name: Build aplikasi
+        run: npx tauri build --target ${{ matrix.arch }}-apple-darwin
+
+      - name: Unggah hasil (.dmg)
+        uses: actions/upload-artifact@v4
+        with:
+          name: RakKu-mac-${{ matrix.arch }}
+          path: src-tauri/target/${{ matrix.arch }}-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
